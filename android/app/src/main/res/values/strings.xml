@@ -6,7 +6,7 @@
     <string name="search_notes">Search notes</string>
     <string name="clear_search">Clear search</string>
     <string name="empty_title">Say what\'s on your mind</string>
-    <string name="empty_text">Tap + and speak – your notes are written down and kept here. Everything happens on this phone – your voice is never sent anywhere.</string>
+    <string name="empty_text">Tap + and speak – your notes are written down and kept here. That happens on this phone – your voice is never sent anywhere.</string>
     <string name="nothing_found">No note contains “%1$s”.</string>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
@@ -88,6 +88,75 @@
     <string name="remove_list">Remove list</string>
     <string name="removed">Removed</string>
     <string name="next">Next</string>
+
+    <!-- asking about notes -->
+    <string name="ask_title">Ask your notes</string>
+    <string name="ask_about">The answer comes with what you said, and a tap leads to that moment of the recording.</string>
+    <string name="ask_example_promise">What did I promise, and to whom?</string>
+    <string name="ask_example_week">What was on my mind this week?</string>
+    <string name="ask_example_open">What did I want to do but never mentioned again?</string>
+    <string name="ask_hint">Your question</string>
+    <string name="ask_send">Ask</string>
+    <string name="ask_this">Ask your notes: “%1$s”</string>
+    <string name="ask_asking">Looking through your notes…</string>
+    <string name="ask_stop">Stop</string>
+    <string name="ask_again">Try again</string>
+    <string name="ask_settings">AI settings</string>
+    <string name="ask_show_notes">show the notes</string>
+    <string name="ask_hide_notes">hide the notes</string>
+    <plurals name="ask_sent">
+        <item quantity="one">Text from %1$d note was sent to %2$s</item>
+        <item quantity="other">Text from %1$d notes was sent to %2$s</item>
+    </plurals>
+
+    <string name="ask_setup_about">Ask a question, and an AI on the internet answers it from your notes, with links to where you said it. You need a key from an AI provider and pay them directly, usually a few cents or less per question.</string>
+    <string name="ask_anthropic">Anthropic</string>
+    <string name="ask_anthropic_hint">Claude. Create a key at platform.claude.com. The suggested model requires that Anthropic keeps requests for 30 days.</string>
+    <string name="ask_openai">OpenAI, OpenRouter and others</string>
+    <string name="ask_openai_hint">Any server that speaks like OpenAI’s.</string>
+    <string name="ask_gemini">Google Gemini</string>
+    <string name="ask_gemini_hint">Create a key at aistudio.google.com. With free keys, Google may use what is sent to improve its products.</string>
+    <string name="ask_google">Google</string>
+    <string name="ask_provider">the provider</string>
+    <string name="ask_address">Server address</string>
+    <string name="ask_key">Key</string>
+    <string name="ask_key_about">Stored encrypted, on this phone only.</string>
+    <string name="ask_key_kept">Saved, ends in %1$s. Leave this empty to keep it.</string>
+    <string name="ask_key_kept_short">Saved. Leave this empty to keep it.</string>
+    <string name="ask_model">Model</string>
+    <string name="ask_models">Choose from a list</string>
+    <string name="ask_search_models">Search models</string>
+    <string name="ask_privacy_title">What goes to %1$s</string>
+    <string name="ask_privacy_text">Each question you ask, your last questions and answers, and the text of your notes with their titles and times: all of them up to about 20 pages, beyond that those that fit best and the newest. Never your recordings, and no notes before you ask. %1$s handles it under its own terms.</string>
+    <string name="ask_turn_on">Agree and turn on</string>
+    <string name="ask_save">Agree and save</string>
+    <string name="ask_checking">Checking…</string>
+    <string name="ask_turn_off">Turn off and delete the key</string>
+
+    <string name="ask_problem_said">The provider said: %1$s</string>
+    <string name="ask_problem_no_key">There is no key that can be used. Enter it in the AI settings.</string>
+    <string name="ask_problem_key_not_stored">This phone couldn\'t store the key safely. Restart the phone and try again.</string>
+    <string name="ask_problem_nothing_written">There is no note with text yet.</string>
+    <string name="ask_problem_bad_key">The provider didn\'t accept the key. Check that it\'s complete and belongs to the provider you chose.</string>
+    <string name="ask_problem_no_credit">Your account at the provider has no credit left. Add some there, or choose a free model.</string>
+    <string name="ask_problem_rate_limit">Too many requests in a short time. Wait a minute and try again.</string>
+    <string name="ask_problem_daily_limit">The free requests of today are used up. Try again tomorrow, or add credit at the provider.</string>
+    <string name="ask_problem_busy_shared">This free model is busy for everybody right now; your key is fine. Try again later, or choose another model.</string>
+    <string name="ask_problem_model_name">That isn\'t the name of a model. Choose one from the list.</string>
+    <string name="ask_problem_model">The provider has no model with this name. Choose one from the list.</string>
+    <string name="ask_problem_model_down">Nobody runs this model right now; your key is fine. Choose another one, or try again later.</string>
+    <string name="ask_problem_not_chat">This model can\'t write answers. Choose another one.</string>
+    <string name="ask_problem_data_policy">The privacy settings of your OpenRouter account don\'t allow this model. Change them on openrouter.ai, or choose another model.</string>
+    <string name="ask_problem_region">The provider doesn\'t serve your country. Choose another provider.</string>
+    <string name="ask_problem_address">The server address isn\'t right. It starts with https://, as in https://openrouter.ai/api/v1.</string>
+    <string name="ask_problem_request">The provider didn\'t understand the request. Check the model, or choose another one.</string>
+    <string name="ask_problem_too_long">Your notes are too long for this model. Choose one that takes longer texts.</string>
+    <string name="ask_problem_offline">The provider can\'t be reached. Check your connection and try again.</string>
+    <string name="ask_problem_slow">The provider took too long to answer. Try again.</string>
+    <string name="ask_problem_server">The provider has a problem right now; your key is fine. Try again later.</string>
+    <string name="ask_problem_refused">The model declined to answer. Ask in another way, or choose another model.</string>
+    <string name="ask_problem_empty">The model gave no usable answer. Try again, or choose a more capable model.</string>
+    <string name="ask_problem_unknown">That didn\'t work. Try again.</string>
 
     <!-- languages -->
     <string name="languages">Language you speak</string>

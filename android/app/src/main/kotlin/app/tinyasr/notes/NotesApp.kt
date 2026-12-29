@@ -6,6 +6,9 @@ import android.database.sqlite.SQLiteException
 import android.util.Log
 import android.widget.Toast
 import androidx.room.Room
+import app.tinyasr.notes.ask.AiException
+import app.tinyasr.notes.ask.AskSettings
+import app.tinyasr.notes.ask.Asker
 import app.tinyasr.notes.audio.PhoneMic
 import app.tinyasr.notes.engine.Native
 import app.tinyasr.notes.keyboard.Dictation
@@ -25,6 +28,9 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
 const val TAG = "TinyNotes"
+
+/** Only what kind of problem it is: the rest may repeat what was sent. */
+fun AiException.logged(): AiException = also { Log.w(TAG, "asking: ${it.problem}, ${it.cause?.javaClass?.simpleName}") }
 
 /** Everything that lives as long as the app does. */
 class Container(app: Application) {
@@ -49,6 +55,8 @@ class Container(app: Application) {
     val recorder = Recorder(notes, languages, transcriber, scope, ::PhoneMic)
     val keyboardLanguage = KeyboardLanguage(preferences)
     val dictation = Dictation(scope, ::PhoneMic)
+    val askSettings = AskSettings(app.getSharedPreferences("ask", Context.MODE_PRIVATE))
+    val asker = Asker(notes, askSettings)
 
     /** Does [work] with notes; a full phone is a message and not the end of the app. */
     suspend fun storing(work: suspend () -> Unit) =

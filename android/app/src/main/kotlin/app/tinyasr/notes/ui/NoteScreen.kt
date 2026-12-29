@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -44,6 +47,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +59,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -96,7 +101,7 @@ import kotlinx.coroutines.launch
 /** A note and its paragraphs, each word with its place in the paragraph. */
 data class NoteContent(val note: Note, val paragraphs: List<List<Placed>>)
 
-class NoteModel(private val id: Long, private val container: Container, context: Context = container.context) : ViewModel() {
+class NoteModel(private val id: Long, private val container: Container, at: Long? = null, context: Context = container.context) : ViewModel() {
     val content =
         container.notes
             .watch(id)
@@ -109,6 +114,14 @@ class NoteModel(private val id: Long, private val container: Container, context:
     val recording = container.recorder.state
     val player = Player(context, { container.notes.audio(id) }, viewModelScope)
     val audio: File get() = container.notes.audio(id)
+
+    /** Where to go in the recording as soon as it is shown; once. */
+    var goTo by mutableStateOf(at)
+        private set
+
+    fun went() {
+        goTo = null
+    }
 
     fun languageName(code: String) = container.languages.catalog.language(code)?.name ?: code
 
@@ -289,12 +302,27 @@ private fun Transcript(content: NoteContent, playback: Playback, writing: Writin
             onTime = model::setTime,
             onAllow = { context.startActivity(Reminders.settings(context)) },
         )
+    val list = rememberLazyListState()
+    // first the paragraph, which then brings the very word into view: at once, each would stop the other
+    var there by remember { mutableStateOf(false) }
+    LaunchedEffect(model) {
+        val at = model.goTo ?: return@LaunchedEffect
+        val paragraph = content.paragraphs.indexOfLast { it.first().word.start * 10L <= at }
+        if (paragraph < 0) return@LaunchedEffect model.went()
+        model.player.seek(at)
+        list.scrollToItem(paragraph + if (todos.isEmpty()) 2 else 3)
+        there = true
+    }
     val now = if (playback.started) (playback.positionMs / 10).toInt() else null
-    LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(start = Gutter, end = Gutter, bottom = 24.dp)) {
+    LazyColumn(modifier.fillMaxWidth(), list, contentPadding = PaddingValues(start = Gutter, end = Gutter, bottom = 24.dp)) {
         item(key = "head") { Head(content.note, model) }
         item(key = "state") { State(content.note, writing, model::writeDown) }
         if (todos.isNotEmpty()) item(key = "todos") { Todos(todos, model.remindersVisible, actions) }
-        itemsIndexed(content.paragraphs) { _, paragraph -> Paragraph(paragraph, now, model.player::seek) }
+        // with keys, the place stays when reminders appear above
+        itemsIndexed(content.paragraphs, key = { i, _ -> i }) { i, paragraph ->
+            val goTo = model.goTo?.takeIf { at -> there && i == content.paragraphs.indexOfLast { it.first().word.start * 10L <= at } }
+            Paragraph(paragraph, now, model.player::seek, goTo, model::went)
+        }
     }
 }
 
@@ -358,9 +386,10 @@ private fun State(note: Note, writing: Writing?, onWriteDown: () -> Unit) {
     }
 }
 
-/** Marks the word being played; a tap on a word goes there. */
+/** Marks the word being played; a tap on a word goes there. What is said at [goTo] is brought into view. */
 @Composable
-private fun Paragraph(words: List<Placed>, now: Int?, onSeek: (Long) -> Unit) {
+private fun Paragraph(words: List<Placed>, now: Int?, onSeek: (Long) -> Unit, goTo: Long?, onWent: () -> Unit) {
+    val density = LocalDensity.current
     val first = words.first().word.start
     val last = words.last().word.end
     // only the paragraph being played is drawn again and again
@@ -376,11 +405,23 @@ private fun Paragraph(words: List<Placed>, now: Int?, onSeek: (Long) -> Unit) {
         }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val seek by rememberUpdatedState(onSeek)
+    val view = remember { BringIntoViewRequester() }
+    LaunchedEffect(goTo, layout != null) {
+        val shown = layout ?: return@LaunchedEffect
+        val word = words.lastOrNull { it.word.start * 10L <= (goTo ?: return@LaunchedEffect) } ?: return@LaunchedEffect
+        try {
+            view.bringIntoView(shown.getBoundingBox(word.from).inflate(with(density) { AROUND.toPx() }))
+        } finally {
+            // also if somebody scrolled meanwhile: then that is where they want to be
+            onWent()
+        }
+    }
     Text(
         text,
         Modifier
             .fillMaxWidth()
             .padding(bottom = 16.dp)
+            .bringIntoViewRequester(view)
             .pointerInput(words) {
                 detectTapGestures { at ->
                     val offset = layout?.getOffsetForPosition(at) ?: return@detectTapGestures
@@ -391,6 +432,9 @@ private fun Paragraph(words: List<Placed>, now: Int?, onSeek: (Long) -> Unit) {
         style = Transcript,
     )
 }
+
+/** How much is to be seen around the word that is gone to. */
+private val AROUND = 96.dp
 
 @Composable
 private fun PlayerControls(playback: Playback, durationMs: Long, player: Player, enabled: Boolean) {

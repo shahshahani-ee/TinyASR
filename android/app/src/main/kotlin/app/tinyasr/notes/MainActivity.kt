@@ -17,6 +17,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) ask(intent)
+        // the navigation would go wherever another app says
+        intent = Intent(intent).setData(null).apply { extras?.keySet()?.filter { it.startsWith("android-support-nav") }?.forEach(::removeExtra) }
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
         setContent { NotesTheme { AppScreens(container, asked) } }

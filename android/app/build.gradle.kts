@@ -22,8 +22,8 @@ android {
         applicationId = "app.tinyasr.notes"
         minSdk = oldestAndroid
         targetSdk = 37
-        versionCode = 9
-        versionName = "0.4.0"
+        versionCode = 10
+        versionName = "0.5.0"
         // Libraries bring code for 32-bit phones too, which would let the app be installed where it can't run.
         ndk { abiFilters += nativeTargets.keys }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -52,6 +52,9 @@ android {
     }
 
     buildFeatures { compose = true }
+
+    // notices that several libraries bring under the same name
+    packaging { resources.excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/INDEX.LIST") }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -156,6 +159,9 @@ dependencies {
     implementation(libs.core.ktx)
     implementation(libs.coroutines.android)
     implementation(libs.serialization.json)
+    // only for asking about notes: Claude with its own library, others over plain HTTP
+    implementation(libs.anthropic)
+    implementation(libs.okhttp)
 
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.compose.bom))

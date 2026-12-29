@@ -33,6 +33,10 @@ interface NoteDao {
     )
     fun find(query: String): Flow<List<NoteSummary>>
 
+    /** Those with text. */
+    @Query("SELECT id FROM note WHERE NOT deleted AND text != '' ORDER BY createdAt")
+    suspend fun written(): List<Long>
+
     @Query("SELECT * FROM note WHERE status = 'RECORDING'")
     suspend fun unfinished(): List<Note>
 

@@ -1,7 +1,7 @@
 # Tiny Notes
 
 Voice notes for Android 8 and later that write themselves down, with [tinyasr](https://github.com/dkaraush/tinyasr) on
-the phone itself. The network is used only to download languages.
+the phone itself. The network is used only to download languages and, if you turn it on, to ask an AI about your notes.
 
 - **Speak** and read along; pause, go on, or leave the app: recording continues, with its controls in a notification.
 - **Listen again**: the word being spoken is marked, and a tap on a word goes there.
@@ -10,6 +10,10 @@ the phone itself. The network is used only to download languages.
 - **Search**, share the text or the sound, delete with undo.
 - **Reminders and lists** you say in a note, in English and Persian: “remind me tomorrow at five to call Ali”, “لیست خرید: شیر،
   نون و پنیر”. Reminders ring; lists can be ticked off.
+- **Ask your notes**: “What did I promise Sara?” is answered from your notes, with what you said and a way to that moment of
+  the recording. Off until you turn it on with your own key from Anthropic, Google, or a server that speaks like OpenAI's.
+  Each question then goes there with up to 40,000 characters of notes, chosen on the phone: what fits the question best, and
+  the newest. Recordings never leave the phone; the key is encrypted, and stays on it.
 - **Voice keyboard**: speak instead of typing in any app. It has its own icon, which leads through switching it on.
 
 A note can be up to 3 hours long. Notes are not part of cloud backups; from Android 12 on they move along to a new
@@ -40,6 +44,7 @@ own, so they don't install over one that was built here, nor the other way round
 | `app/.../record` | recording with live recognition, writing down afterwards, rescue after a crash |
 | `app/.../note` | the database |
 | `app/.../todo` | finds reminders and lists in what was said, keeps them, and rings |
+| `app/.../ask` | asks an AI: which parts of the notes, the providers, the answer and its sources, the key |
 | `app/.../keyboard` | the voice keyboard: dictation into the text field of another app, and its setup |
 | `app/.../ui` | the screens (Compose) |
 

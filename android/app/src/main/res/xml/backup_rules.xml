@@ -11,5 +11,7 @@
         <include domain="database" path="." />
         <include domain="sharedpref" path="." />
         <include domain="file" path="notes/" />
+        <!-- the key of an AI provider: it is encrypted for this phone only -->
+        <exclude domain="sharedpref" path="ask.xml" />
     </device-transfer>
 </data-extraction-rules>

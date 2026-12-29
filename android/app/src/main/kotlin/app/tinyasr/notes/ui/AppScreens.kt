@@ -51,7 +51,11 @@ private const val RECORDING = "recording"
 private const val NOTE = "note"
 private const val LANGUAGES = "languages"
 private const val WRITE_AGAIN = "write-again"
+private const val ASK = "ask"
+private const val ASK_SETUP = "ask-setup"
 private const val ID = "id"
+private const val AT = "at"
+private const val QUESTION = "question"
 
 /** All screens, and what leads from one to another. */
 @Composable
@@ -128,6 +132,7 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>) {
                         onRecord = record,
                         onRecording = { navigation.open(RECORDING) },
                         onLanguages = { navigation.open(LANGUAGES) },
+                        onAsk = { navigation.open(if (container.askSettings.setup.value == null) ASK_SETUP else "$ASK?$QUESTION=${Uri.encode(it)}") },
                     )
                 }
                 composable(RECORDING) {
@@ -137,10 +142,11 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>) {
                         onLeave = { navigation.popBackStack(NOTES, inclusive = false) },
                     )
                 }
-                composable("$NOTE/{$ID}", listOf(navArgument(ID) { type = NavType.LongType })) { entry ->
+                composable("$NOTE/{$ID}?$AT={$AT}", listOf(navArgument(ID) { type = NavType.LongType }, navArgument(AT) { type = NavType.LongType; defaultValue = -1L })) { entry ->
                     val id = entry.arguments!!.getLong(ID)
+                    val at = entry.arguments!!.getLong(AT).takeIf { it >= 0 }
                     NoteScreen(
-                        model = viewModel { NoteModel(id, container) },
+                        model = viewModel { NoteModel(id, container, at) },
                         onBack = { navigation.popBackStack() },
                         onWriteAgain = { navigation.open("$WRITE_AGAIN/$id") },
                         onDelete = {
@@ -153,6 +159,26 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>) {
                                 if (answer == SnackbarResult.ActionPerformed) undo()
                             }
                         },
+                    )
+                }
+                composable("$ASK?$QUESTION={$QUESTION}", listOf(navArgument(QUESTION) { defaultValue = "" })) { entry ->
+                    AskScreen(
+                        model = viewModel { AskModel(container, entry.arguments?.getString(QUESTION).orEmpty()) },
+                        onOpen = { navigation.open("$NOTE/${it.noteId}?$AT=${it.atMs}") },
+                        onSetup = { navigation.open(ASK_SETUP) },
+                        onBack = { navigation.popBackStack() },
+                    )
+                }
+                composable(ASK_SETUP) {
+                    AskSetupScreen(
+                        model = viewModel { AskSetupModel(container) },
+                        onDone = {
+                            navigation.popBackStack()
+                            // from the list, this leads on; from a question, back to it
+                            if (navigation.currentDestination?.route == NOTES) navigation.open(ASK)
+                        },
+                        onOff = { navigation.popBackStack(NOTES, inclusive = false) },
+                        onBack = { navigation.popBackStack() },
                     )
                 }
                 composable(LANGUAGES) {

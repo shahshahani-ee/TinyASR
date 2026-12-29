@@ -29,6 +29,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -77,6 +78,7 @@ class NotesModel(container: Container) : ViewModel() {
     val writing = container.transcriber.state
     val recording = container.recorder.state
     val languages = container.languages
+    val asking = container.askSettings.setup
 }
 
 @Composable
@@ -86,12 +88,14 @@ fun NotesScreen(
     onRecord: () -> Unit,
     onRecording: () -> Unit,
     onLanguages: () -> Unit,
+    onAsk: (question: String) -> Unit,
 ) {
     val query by model.query.collectAsStateWithLifecycle()
     val notes by model.notes.collectAsStateWithLifecycle()
     val writing by model.writing.collectAsStateWithLifecycle()
     val languages by model.languages.state.collectAsStateWithLifecycle()
     val recording by model.recording.collectAsStateWithLifecycle()
+    val asking by model.asking.collectAsStateWithLifecycle()
     SystemBars(frameAbove = false, frameBelow = recording != null)
     // no way to write anything down yet: the button leads to getting a language
     val onNew = if (languages.ready) onRecord else onLanguages
@@ -102,11 +106,20 @@ fun NotesScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(R.string.notes), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.displaySmall)
+            if (!notes.isNullOrEmpty()) {
+                IconButton({ onAsk("") }) { Icon(painterResource(R.drawable.ic_ask), stringResource(R.string.ask_title), tint = MaterialTheme.colorScheme.primary) }
+            }
             languages.selected?.let { LanguageButton(it, onLanguages) }
         }
         val found = notes
         if (query.isNotEmpty() || !found.isNullOrEmpty()) {
             SearchField(query, { model.query.value = it }, stringResource(R.string.search_notes), Modifier.padding(horizontal = 16.dp))
+        }
+        if (asking != null && query.isNotBlank()) {
+            TextButton({ onAsk(query.trim()) }, Modifier.padding(horizontal = 12.dp)) {
+                Icon(painterResource(R.drawable.ic_ask), null, Modifier.size(20.dp))
+                Text(stringResource(R.string.ask_this, query.trim()), Modifier.padding(start = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
         if (!languages.ready) {
             Surface(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), shape = MaterialTheme.shapes.extraLarge, color = Frame.Ground) {

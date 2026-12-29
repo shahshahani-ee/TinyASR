@@ -33,6 +33,8 @@ class NoteRepository(private val dao: NoteDao, private val todos: TodoDao, priva
 
     suspend fun get(id: Long): Note? = dao.get(id)
 
+    suspend fun written(): List<Long> = dao.written()
+
     suspend fun begin(language: String): Long {
         withContext(Dispatchers.IO) { folder.mkdirs() }
         return dao.insert(Note(createdAt = System.currentTimeMillis(), language = language, status = NoteStatus.RECORDING))
