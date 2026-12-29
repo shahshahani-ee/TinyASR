@@ -270,13 +270,15 @@ class RecordingTest {
         val field = FakeField()
         val dictation = Dictation(scope) { mic }
         var entered = ""
-        dictation.start(languages.path(english), english, Typing(field))
+        var done = 0
+        dictation.start(languages.path(english), english, Typing(field)) { done++ }
         dictation.state.first { mic.at > speech.size + SECOND }
         dictation.stop { entered = field.text }
         dictation.state.first { it == null }
         assertHeard(field.text)
         assertEquals("", field.composing)
         assertEquals(field.text, entered)
+        assertEquals(1, done)
         assertFalse(mic.running)
         assertNull(dictation.problem.value)
     }
@@ -300,7 +302,7 @@ class RecordingTest {
     fun aCancelledDictationKeepsItsWordsAndAnotherCanStart() = onMain {
         val dictation = Dictation(scope) { FakeMic() }
         val field = FakeField()
-        dictation.start(languages.path(english), english, Typing(field))
+        dictation.start(languages.path(english), english, Typing(field)) { error("cancelled is not done") }
         while (field.all.length < 5) delay(5)
         dictation.cancel()
         val kept = field.text

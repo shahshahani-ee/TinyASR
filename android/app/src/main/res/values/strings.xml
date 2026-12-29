@@ -184,13 +184,13 @@
     <string name="keyboard_about">Speak instead of typing, in any app. Everything happens on this phone – your voice is never stored or sent anywhere.</string>
     <string name="keyboard_step_language_text">It\'s downloaded once and then works offline.</string>
     <string name="keyboard_step_microphone">Allow the microphone</string>
-    <string name="keyboard_step_microphone_text">It listens only after you tap the microphone.</string>
+    <string name="keyboard_step_microphone_text">It listens when you switch to it or tap the microphone, and only while you see it.</string>
     <string name="keyboard_allow">Allow</string>
     <string name="keyboard_step_enable">Turn the keyboard on</string>
     <string name="keyboard_step_enable_text">In the list, turn on “Voice keyboard”. Android warns about every keyboard you add; this one keeps nothing you type or say.</string>
     <string name="keyboard_enable">Open the list</string>
     <string name="keyboard_step_try">Switch to it and try</string>
-    <string name="keyboard_step_try_text">Choose “Voice keyboard”, tap the field, then the microphone. In other apps, switch with the keyboard button at the bottom of the screen.</string>
+    <string name="keyboard_step_try_text">Tap the field, then the keyboard button at the bottom of the screen, and choose “Voice keyboard”. It listens at once. Tap stop when you\'re done, and your other keyboard comes back. It\'s the same in every app.</string>
     <string name="keyboard_choose">Choose keyboard</string>
     <string name="keyboard_try_field">Try it here</string>
     <string name="keyboard_set_up">Set up voice keyboard</string>

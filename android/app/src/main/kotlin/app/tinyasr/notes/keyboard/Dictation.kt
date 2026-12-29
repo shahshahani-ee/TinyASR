@@ -80,11 +80,12 @@ class Dictation(
 
     private var current: Run? = null
 
-    fun start(model: String, language: Language, listener: Listener) {
+    /** [onDone]: everything was heard to the end; not after [cancel] or a problem. */
+    fun start(model: String, language: Language, listener: Listener, onDone: () -> Unit = {}) {
         if (current != null) return
         _problem.value = null
         _state.value = Dictating(language)
-        val run = Run(model, language.code, listener)
+        val run = Run(model, language.code, listener, onDone)
         current = run
         scope.launch { run.go() }
     }
@@ -106,7 +107,7 @@ class Dictation(
         class Open(val words: List<Word>) : Heard
     }
 
-    private inner class Run(val model: String, val language: String, val listener: Listener) {
+    private inner class Run(val model: String, val language: String, val listener: Listener, val onDone: () -> Unit) {
         @Volatile var stopping = false
         @Volatile var cancelled = false
 
@@ -162,6 +163,7 @@ class Dictation(
             end()
             // words are missing after a failure: a message should not be sent like that
             if (problem != DictationProblem.FAILED) afterwards()
+            if (problem == null) onDone()
         }
 
         /** Whether the microphone worked to the end. */
