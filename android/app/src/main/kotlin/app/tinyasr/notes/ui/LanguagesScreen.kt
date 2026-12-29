@@ -56,9 +56,16 @@ val DownloadProblem.explanation
             DownloadProblem.STORAGE -> R.string.download_storage
         }
 
-/** Chooses the language of new notes, or ([again]) the one an existing note is written down in once more. */
+/** Chooses the language of new notes or of what [title] says, or ([again]) the one an existing note is written down in once more. */
 @Composable
-fun LanguagesScreen(languages: Languages, chosen: Language?, onChoose: (Language) -> Unit, onBack: () -> Unit, again: Boolean = false) {
+fun LanguagesScreen(
+    languages: Languages,
+    chosen: Language?,
+    onChoose: (Language) -> Unit,
+    onBack: () -> Unit,
+    again: Boolean = false,
+    title: Int = if (again) R.string.write_again_title else R.string.languages,
+) {
     val state by languages.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     var removing by remember { mutableStateOf<Language?>(null) }
@@ -69,7 +76,7 @@ fun LanguagesScreen(languages: Languages, chosen: Language?, onChoose: (Language
     Column(Modifier.fillMaxSize().imePadding()) {
         TopRow(onBack)
         Text(
-            stringResource(if (again) R.string.write_again_title else R.string.languages),
+            stringResource(title),
             Modifier.padding(horizontal = Gutter).semantics { heading() },
             style = MaterialTheme.typography.headlineSmall,
         )

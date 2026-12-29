@@ -36,12 +36,40 @@ data class Dictating(
     val silenced: Boolean = false,
     /** Loudness of the last moments, 0..1, newest last. */
     val levels: List<Float> = emptyList(),
+    /** Recognition fell behind just now, and something that was said was left out. */
+    val skipped: Boolean = false,
+)
+
+/** Takes the words that are heard, on the main thread. The first two return false when it can't take any more. */
+interface Listener {
+    /** [words] are final, after all earlier ones. */
+    fun settled(words: List<Word>): Boolean
+
+    /** [words] may still change, and are in place of the previous ones. */
+    fun open(words: List<Word>): Boolean
+
+    /** Nothing more comes. */
+    fun settle()
+}
+
+/** When a dictation ends by itself. */
+class Patience(
+    /** In samples: a forgotten dictation must not listen for ever. */
+    val longestSilence: Long = 30L * SAMPLE_RATE,
+    /** How far recognition may be behind, in tenths of a second. */
+    val blocksBehind: Int = 600,
+    /** Whether it then leaves out what it hasn't heard yet and goes on, instead of ending. */
+    val skips: Boolean = false,
 )
 
 enum class DictationProblem { NO_MICROPHONE, FAILED }
 
-/** Types what is said, one dictation at a time. Nothing that is heard is stored. Use from the main thread. */
-class Dictation(private val scope: CoroutineScope, private val openMic: (onSilenced: (Boolean) -> Unit) -> Mic) {
+/** Hands what is said to a [Listener], one dictation at a time. Nothing that is heard is stored. Use from the main thread. */
+class Dictation(
+    private val scope: CoroutineScope,
+    private val patience: Patience = Patience(),
+    private val openMic: (onSilenced: (Boolean) -> Unit) -> Mic,
+) {
     private val _state = MutableStateFlow<Dictating?>(null)
     val state: StateFlow<Dictating?> = _state.asStateFlow()
 
@@ -52,11 +80,11 @@ class Dictation(private val scope: CoroutineScope, private val openMic: (onSilen
 
     private var current: Run? = null
 
-    fun start(model: String, language: Language, typing: Typing) {
+    fun start(model: String, language: Language, listener: Listener) {
         if (current != null) return
         _problem.value = null
         _state.value = Dictating(language)
-        val run = Run(model, language.code, typing)
+        val run = Run(model, language.code, listener)
         current = run
         scope.launch { run.go() }
     }
@@ -78,7 +106,7 @@ class Dictation(private val scope: CoroutineScope, private val openMic: (onSilen
         class Open(val words: List<Word>) : Heard
     }
 
-    private inner class Run(val model: String, val language: String, val typing: Typing) {
+    private inner class Run(val model: String, val language: String, val listener: Listener) {
         @Volatile var stopping = false
         @Volatile var cancelled = false
 
@@ -86,7 +114,7 @@ class Dictation(private val scope: CoroutineScope, private val openMic: (onSilen
         @Volatile private var lastWordAt = 0L
         @Volatile private var samples = 0L
         var afterwards: () -> Unit = {}
-        private val queue = LinkedBlockingQueue<ShortArray>(LONGEST_QUEUE)
+        private val queue = LinkedBlockingQueue<ShortArray>(patience.blocksBehind)
         private val heard = Channel<Heard>(Channel.UNLIMITED)
 
         /** Threads of a dictation that is over have nothing more to say. */
@@ -95,7 +123,7 @@ class Dictation(private val scope: CoroutineScope, private val openMic: (onSilen
         fun cancel() {
             cancelled = true
             stopping = true
-            typing.settle()
+            listener.settle()
             end()
         }
 
@@ -120,16 +148,16 @@ class Dictation(private val scope: CoroutineScope, private val openMic: (onSilen
                 }
                 for (words in heard) {
                     if (cancelled) continue
-                    val typed =
+                    val taken =
                         when (words) {
-                            is Heard.Settled -> typing.settled(words.words)
-                            is Heard.Open -> typing.open(words.words)
+                            is Heard.Settled -> listener.settled(words.words)
+                            is Heard.Open -> listener.open(words.words)
                         }
-                    if (!typed) cancel()
+                    if (!taken) cancel()
                 }
             }
             if (cancelled) return
-            typing.settle()
+            listener.settle()
             _problem.value = problem
             end()
             // words are missing after a failure: a message should not be sent like that
@@ -139,16 +167,23 @@ class Dictation(private val scope: CoroutineScope, private val openMic: (onSilen
         /** Whether the microphone worked to the end. */
         private fun capture(): Boolean {
             var mic: Mic? = null
+            var skippedAt: Long? = null
             try {
                 mic = openMic { silenced -> change { it.copy(silenced = silenced) } }
                 mic.start()
-                while (!stopping && samples - lastWordAt < LONGEST_SILENCE) {
+                while (!stopping && samples - lastWordAt < patience.longestSilence) {
                     val block = ShortArray(BLOCK)
                     mic.read(block)
-                    if (!queue.offer(block)) return true // hopelessly behind: at least the rest is typed
+                    if (!queue.offer(block)) {
+                        if (!patience.skips) return true // hopelessly behind: at least the rest is typed
+                        queue.clear()
+                        queue.offer(block)
+                        skippedAt = samples
+                    }
                     samples += block.size
                     val level = Recorder.loudness(block)
-                    change { it.copy(hearing = true, levels = (it.levels + level).takeLast(LEVELS)) }
+                    val skipped = skippedAt?.let { samples - it < SKIPPED_SHOWN } == true
+                    change { it.copy(hearing = true, levels = (it.levels + level).takeLast(LEVELS), skipped = skipped) }
                 }
                 return true
             } catch (e: IOException) {
@@ -200,12 +235,8 @@ class Dictation(private val scope: CoroutineScope, private val openMic: (onSilen
         /** A tenth of a second at a time. */
         const val BLOCK = SAMPLE_RATE / 10
 
-        /** A minute that recognition may be behind. */
-        const val LONGEST_QUEUE = 600
         const val LEVELS = 64
-
-        /** A forgotten dictation must not listen for ever. */
-        const val LONGEST_SILENCE = 30L * SAMPLE_RATE
+        const val SKIPPED_SHOWN = 10L * SAMPLE_RATE
         val END = ShortArray(0)
     }
 }

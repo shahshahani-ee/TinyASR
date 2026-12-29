@@ -6,6 +6,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.tinyasr.notes.audio.AacWriter
 import app.tinyasr.notes.audio.Mic
 import app.tinyasr.notes.audio.RecordingReader
+import app.tinyasr.notes.captions.Captions
 import app.tinyasr.notes.engine.EngineException
 import app.tinyasr.notes.engine.Native
 import app.tinyasr.notes.engine.Words
@@ -320,6 +321,41 @@ class RecordingTest {
         broken.start("/no/such/model", english, Typing(FakeField()))
         assertEquals(DictationProblem.FAILED, broken.problem.filterNotNull().first())
         assertNull(broken.state.value)
+    }
+
+    @Test
+    fun captionsShowWhatIsSaidUntilTheyArePaused() = onMain {
+        val mic = FakeMic()
+        val captions = Captions(scope) { mic }
+        val model = languages.path(english)
+        captions.appear(model, english)
+        captions.state.first { mic.at > speech.size + SECOND }
+        captions.pause()
+        captions.state.first { it == null }
+        val shown = captions.text.value.shown
+        assertHeard(shown.joinToString(" ") { Words.text(it.words) })
+        assertTrue(shown.all { it.open.isEmpty() })
+        assertFalse(mic.running)
+        captions.appear(model, english)
+        assertNull("paused stays paused", captions.state.value)
+        captions.resume(model, english)
+        captions.state.first { it!!.hearing }
+        captions.disappear()
+        assertNull(captions.state.value)
+        captions.appear(model, english)
+        captions.state.first { it!!.hearing }
+        captions.disappear()
+        assertNull(captions.problem.value)
+    }
+
+    @Test
+    fun captionsThatFailedWaitForATap() = onMain {
+        val captions = Captions(scope) { throw IOException("none") }
+        captions.appear(languages.path(english), english)
+        assertEquals(DictationProblem.NO_MICROPHONE, captions.problem.filterNotNull().first())
+        captions.appear(languages.path(english), english)
+        assertNull(captions.state.value)
+        assertTrue(captions.paused)
     }
 
     @Test

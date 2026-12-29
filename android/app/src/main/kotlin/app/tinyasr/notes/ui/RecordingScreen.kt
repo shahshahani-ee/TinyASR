@@ -87,7 +87,7 @@ fun RecordingScreen(recording: Recording?, recorder: Recorder, onLeave: () -> Un
 }
 
 @Composable
-private fun KeepScreenOn(on: Boolean) {
+internal fun KeepScreenOn(on: Boolean) {
     val view = LocalView.current
     DisposableEffect(on) {
         view.keepScreenOn = on
@@ -144,7 +144,7 @@ private fun Live(recording: Recording?, modifier: Modifier) {
     }
 }
 
-private fun liveText(settled: List<Word>, open: List<Word>) =
+internal fun liveText(settled: List<Word>, open: List<Word>) =
     buildAnnotatedString {
         val sure = Words.text(settled)
         append(sure)

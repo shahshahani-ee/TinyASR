@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -53,6 +54,8 @@ private const val LANGUAGES = "languages"
 private const val WRITE_AGAIN = "write-again"
 private const val ASK = "ask"
 private const val ASK_SETUP = "ask-setup"
+private const val CAPTIONS = "captions"
+private const val CAPTIONS_LANGUAGE = "captions-language"
 private const val ID = "id"
 private const val AT = "at"
 private const val QUESTION = "question"
@@ -68,18 +71,21 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>) {
     val recording by container.recorder.state.collectAsStateWithLifecycle()
     val ending by container.recorder.ending.collectAsStateWithLifecycle()
 
-    val record = rememberRecordingStart(
+    val onDenied: () -> Unit = {
+        scope.launch {
+            val answer = snackbars.showSnackbar(resources.getString(R.string.microphone_needed), resources.getString(R.string.open_settings))
+            if (answer == SnackbarResult.ActionPerformed) context.openAppSettings()
+        }
+    }
+    val record = rememberMicrophone(
+        notifications = true,
         onAllowed = {
             RecordingService.start(context)
             navigation.open(RECORDING)
         },
-        onDenied = {
-            scope.launch {
-                val answer = snackbars.showSnackbar(resources.getString(R.string.microphone_needed), resources.getString(R.string.open_settings))
-                if (answer == SnackbarResult.ActionPerformed) context.openAppSettings()
-            }
-        },
+        onDenied = onDenied,
     )
+    val caption = rememberMicrophone(notifications = false, onAllowed = { navigation.open(CAPTIONS) }, onDenied = onDenied)
 
     LaunchedEffect(ending) {
         val how = ending ?: return@LaunchedEffect
@@ -133,6 +139,28 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>) {
                         onRecording = { navigation.open(RECORDING) },
                         onLanguages = { navigation.open(LANGUAGES) },
                         onAsk = { navigation.open(if (container.askSettings.setup.value == null) ASK_SETUP else "$ASK?$QUESTION=${Uri.encode(it)}") },
+                        onCaptions = caption,
+                    )
+                }
+                composable(CAPTIONS) {
+                    CaptionsScreen(
+                        model = viewModel { CaptionsModel(container, createSavedStateHandle()) },
+                        onLanguages = { navigation.open(CAPTIONS_LANGUAGE) },
+                        onDenied = onDenied,
+                        onBack = { navigation.popBackStack() },
+                    )
+                }
+                composable(CAPTIONS_LANGUAGE) {
+                    LanguagesScreen(
+                        languages = container.languages,
+                        chosen = captionsLanguage(container),
+                        title = R.string.captions_languages,
+                        onChoose = {
+                            container.captionSettings.choose(it)
+                            container.languages.download(it)
+                            navigation.popBackStack()
+                        },
+                        onBack = { navigation.popBackStack() },
                     )
                 }
                 composable(RECORDING) {
@@ -214,9 +242,9 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>) {
 /** Ignores the second of two quick taps. */
 private fun NavHostController.open(route: String) = navigate(route) { launchSingleTop = true }
 
-/** Asks for what recording needs, then starts it. Without notifications it works too, only without their controls. */
+/** Asks for the microphone, then starts what needs it. Recording also asks for [notifications]; without them it only lacks its controls there. */
 @Composable
-private fun rememberRecordingStart(onAllowed: () -> Unit, onDenied: () -> Unit): () -> Unit {
+internal fun rememberMicrophone(notifications: Boolean, onAllowed: () -> Unit, onDenied: () -> Unit): () -> Unit {
     val context = LocalContext.current
     val ask =
         rememberLauncherForActivityResult(RequestMultiplePermissions()) { answers ->
@@ -226,8 +254,8 @@ private fun rememberRecordingStart(onAllowed: () -> Unit, onDenied: () -> Unit):
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             onAllowed()
         } else {
-            val notifications = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
-            ask.launch((listOf(Manifest.permission.RECORD_AUDIO) + notifications).toTypedArray())
+            val more = if (notifications && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
+            ask.launch((listOf(Manifest.permission.RECORD_AUDIO) + more).toTypedArray())
         }
     }
 }

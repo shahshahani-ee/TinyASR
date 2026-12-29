@@ -11,6 +11,8 @@ import app.tinyasr.notes.ask.AskSettings
 import app.tinyasr.notes.ask.Asker
 import app.tinyasr.notes.audio.PhoneMic
 import app.tinyasr.notes.engine.Native
+import app.tinyasr.notes.captions.CaptionSettings
+import app.tinyasr.notes.captions.Captions
 import app.tinyasr.notes.keyboard.Dictation
 import app.tinyasr.notes.keyboard.KeyboardLanguage
 import app.tinyasr.notes.language.Catalog
@@ -54,7 +56,11 @@ class Container(app: Application) {
     val transcriber = Transcriber(notes, languages, scope)
     val recorder = Recorder(notes, languages, transcriber, scope, ::PhoneMic)
     val keyboardLanguage = KeyboardLanguage(preferences)
-    val dictation = Dictation(scope, ::PhoneMic)
+    val dictation = Dictation(scope, openMic = ::PhoneMic)
+    val captionSettings = CaptionSettings(preferences)
+
+    fun newCaptions(paused: Boolean) = Captions(scope, paused, ::PhoneMic)
+
     val askSettings = AskSettings(app.getSharedPreferences("ask", Context.MODE_PRIVATE))
     val asker = Asker(notes, askSettings)
 

@@ -207,4 +207,19 @@
     <string name="keyboard_space">Space</string>
     <string name="keyboard_delete">Delete</string>
     <string name="keyboard_new_line">New line</string>
+
+    <!-- live captions -->
+    <string name="captions">Live captions</string>
+    <string name="captions_first_language">To write down what people say, Tiny Notes needs their language. It\'s downloaded once and then works offline.</string>
+    <string name="captions_languages">Language people speak</string>
+    <string name="captions_language">Language people speak: %1$s</string>
+    <string name="captions_listening">Listening. What people around you say appears here.</string>
+    <string name="captions_paused">Paused. Tap the microphone to go on.</string>
+    <string name="captions_private">Works offline. Nothing is recorded or kept.</string>
+    <string name="captions_go_on">Go on listening</string>
+    <string name="captions_skipped">This phone couldn\'t keep up for a moment, so some words are missing.</string>
+    <string name="captions_failed">The captions stopped working. Tap the microphone to try again. If that doesn\'t help, remove the language and download it again.</string>
+    <string name="captions_newest">Newest words</string>
+    <string name="text_smaller">Smaller text</string>
+    <string name="text_larger">Larger text</string>
 </resources>

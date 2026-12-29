@@ -89,6 +89,7 @@ fun NotesScreen(
     onRecording: () -> Unit,
     onLanguages: () -> Unit,
     onAsk: (question: String) -> Unit,
+    onCaptions: () -> Unit,
 ) {
     val query by model.query.collectAsStateWithLifecycle()
     val notes by model.notes.collectAsStateWithLifecycle()
@@ -106,6 +107,10 @@ fun NotesScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(R.string.notes), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.displaySmall)
+            // two things can't listen at once
+            if (recording == null) {
+                IconButton(onCaptions) { Icon(painterResource(R.drawable.ic_captions), stringResource(R.string.captions), tint = MaterialTheme.colorScheme.primary) }
+            }
             if (!notes.isNullOrEmpty()) {
                 IconButton({ onAsk("") }) { Icon(painterResource(R.drawable.ic_ask), stringResource(R.string.ask_title), tint = MaterialTheme.colorScheme.primary) }
             }
@@ -242,7 +247,7 @@ private fun NoteRow(note: NoteSummary, query: String, writing: Writing?, onOpen:
 @Composable
 private fun LanguageButton(language: Language, onClick: () -> Unit) {
     val description = stringResource(R.string.spoken_language, language.fullName)
-    TextButton(onClick, Modifier.widthIn(max = 180.dp).semantics { contentDescription = description }) {
+    TextButton(onClick, Modifier.widthIn(max = 140.dp).semantics { contentDescription = description }) {
         Text(language.name, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Icon(Icons.Default.KeyboardArrowDown, null)
     }
@@ -266,13 +271,13 @@ private fun RecordingGoesOn(recording: Recording, onOpen: () -> Unit) {
 
 /** Until the chosen language is there: getting it is the only thing to do. */
 @Composable
-private fun FirstLanguage(state: LanguagesState, onDownload: (Language) -> Unit, onLanguages: () -> Unit) {
+internal fun FirstLanguage(state: LanguagesState, onDownload: (Language) -> Unit, onLanguages: () -> Unit, reason: Int = R.string.first_language) {
     val language = state.selected
     val download = language?.let(state::download)
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
         val problem = (download as? Download.Failed)?.problem
         Text(
-            stringResource(problem?.explanation ?: R.string.first_language),
+            stringResource(problem?.explanation ?: reason),
             color = Frame.Text,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,

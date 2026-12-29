@@ -14,6 +14,8 @@ the phone itself. The network is used only to download languages and, if you tur
   the recording. Off until you turn it on with your own key from Anthropic, Google, or a server that speaks like OpenAI's.
   Each question then goes there with up to 40,000 characters of notes, chosen on the phone: what fits the question best, and
   the newest. Recordings never leave the phone; the key is encrypted, and stays on it.
+- **Live captions**: what people around you say, in large letters, for someone hard of hearing or a noisy room. Works
+  offline; neither the sound nor the words are kept.
 - **Voice keyboard**: speak instead of typing in any app. It has its own icon, which leads through switching it on.
 
 A note can be up to 3 hours long. Notes are not part of cloud backups; from Android 12 on they move along to a new
@@ -46,6 +48,7 @@ own, so they don't install over one that was built here, nor the other way round
 | `app/.../todo` | finds reminders and lists in what was said, keeps them, and rings |
 | `app/.../ask` | asks an AI: which parts of the notes, the providers, the answer and its sources, the key |
 | `app/.../keyboard` | the voice keyboard: dictation into the text field of another app, and its setup |
+| `app/.../captions` | live captions: lines of what was said last, their size and language |
 | `app/.../ui` | the screens (Compose) |
 
 While recording, the sound goes to a file that is readable up to its last moment. If recognition fails or falls behind,
