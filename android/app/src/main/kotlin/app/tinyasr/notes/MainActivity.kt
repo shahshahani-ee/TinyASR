@@ -14,6 +14,9 @@ class MainActivity : ComponentActivity() {
     /** The note a reminder leads to, until it is shown. */
     private val asked = MutableStateFlow<Long?>(null)
 
+    /** The small window leads back to the captions. */
+    private val askedCaptions = MutableStateFlow(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) ask(intent)
@@ -21,7 +24,7 @@ class MainActivity : ComponentActivity() {
         intent = Intent(intent).setData(null).apply { extras?.keySet()?.filter { it.startsWith("android-support-nav") }?.forEach(::removeExtra) }
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
-        setContent { NotesTheme { AppScreens(container, asked) } }
+        setContent { NotesTheme { AppScreens(container, asked, askedCaptions) } }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -32,10 +35,12 @@ class MainActivity : ComponentActivity() {
     private fun ask(intent: Intent) {
         // opened again from the list of recent apps, it is still the same intent
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (intent.hasExtra(CAPTIONS)) askedCaptions.value = true
         if (intent.hasExtra(NOTE)) asked.value = intent.getLongExtra(NOTE, 0)
     }
 
     companion object {
         const val NOTE = "note"
+        const val CAPTIONS = "captions"
     }
 }

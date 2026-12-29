@@ -1,10 +1,18 @@
 package app.tinyasr.notes.ui
 
 import android.Manifest
+import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
-import android.util.Log
+import android.provider.Settings
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,10 +28,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -38,6 +48,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -55,71 +66,38 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import app.tinyasr.notes.Container
 import app.tinyasr.notes.R
 import app.tinyasr.notes.captions.CaptionLine
-import app.tinyasr.notes.TAG
+import app.tinyasr.notes.captions.CaptionService
+import app.tinyasr.notes.captions.CaptionSource
 import app.tinyasr.notes.captions.CaptionText
-import app.tinyasr.notes.captions.CaptionTranslator
+import app.tinyasr.notes.captions.CaptionWindow
+import app.tinyasr.notes.captions.LiveCaptions
 import app.tinyasr.notes.captions.TextSize
 import app.tinyasr.notes.captions.TranslatedLine
-import app.tinyasr.notes.engine.EngineException
 import app.tinyasr.notes.keyboard.Dictating
 import app.tinyasr.notes.keyboard.DictationProblem
 import app.tinyasr.notes.language.Language
 import app.tinyasr.notes.translate.Direction
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** What was said is gone with the screen. */
+/** Keeps what was said while its screen is behind others. */
 class CaptionsModel(val container: Container, saved: SavedStateHandle) : ViewModel() {
-    // paused stays paused when Android ends the app and brings it back
-    val captions = container.newCaptions(paused = saved.get<Bundle>(STATE)?.getBoolean(PAUSED) == true)
-    val settings = container.captionSettings
+    val live = container.liveCaptions
+    val captions = live.captions
+    val settings = live.settings
 
     init {
+        live.screenOpened(paused = saved.get<Bundle>(STATE)?.getBoolean(PAUSED) == true)
         saved.setSavedStateProvider(STATE) { bundleOf(PAUSED to captions.paused) }
     }
 
-    fun appear(language: Language) = captions.appear(container.languages.path(language), language)
-
-    fun resume(language: Language) = captions.resume(container.languages.path(language), language)
-
-    private val _translator = MutableStateFlow<CaptionTranslator?>(null)
-
-    /** While captions are translated. */
-    val translator: StateFlow<CaptionTranslator?> = _translator.asStateFlow()
-
-    /** What the translator translates. */
-    private var translating: Direction? = null
-
-    var translationFailed by mutableStateOf<Direction?>(null)
-        private set
-
-    /** Goes on until it is cancelled. */
-    suspend fun translate(direction: Direction) {
-        val translator = _translator.value?.takeIf { translating == direction } ?: CaptionTranslator { container.translation.translate(direction, it) }
-        translating = direction
-        translationFailed = null
-        _translator.value = translator
-        try {
-            translator.follow(captions.text)
-        } catch (e: EngineException) {
-            Log.e(TAG, "captions not translated from ${direction.from.code} to ${direction.to.code}", e)
-            translationFailed = direction
-        }
-    }
-
-    override fun onCleared() = captions.disappear()
+    override fun onCleared() = live.screenClosed()
 
     private companion object {
         const val STATE = "captions"
@@ -135,43 +113,29 @@ fun captionsLanguage(container: Container): Language? {
     return container.languages.catalog.language(code) ?: languages.selected
 }
 
-/** From what people speak into what somebody chose; null if captions are shown as they are. */
-@Composable
-private fun captionsDirection(container: Container, spoken: Language?): Direction? {
-    val code by container.captionSettings.target.code.collectAsStateWithLifecycle()
-    if (code == null || spoken == null) return null
-    val catalog = container.translation.catalog
-    val from = catalog.spoken(spoken.code) ?: return null
-    return catalog.language(code)?.takeIf { it.pack != from.pack }?.let { Direction(from, it) }
-}
-
 /** Large text of what is being said, and little else. */
 @Composable
 fun CaptionsScreen(model: CaptionsModel, onLanguages: () -> Unit, onTranslate: () -> Unit, onDenied: () -> Unit, onBack: () -> Unit) {
+    val live = model.live
     val languages by model.container.languages.state.collectAsStateWithLifecycle()
     val state by model.captions.state.collectAsStateWithLifecycle()
     val language = captionsLanguage(model.container)
     val ready = language?.takeIf(languages::installed)
-    val direction = captionsDirection(model.container, language)
-    val translating = direction != null && model.container.translation.state.collectAsStateWithLifecycle().value.ready(direction)
-    val lifecycle = LocalLifecycleOwner.current
-    LaunchedEffect(direction, translating, lifecycle) {
-        if (direction != null && translating) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.translate(direction) }
-    }
+    val direction by live.direction.collectAsStateWithLifecycle()
+    val translating = direction?.let { model.container.translation.state.collectAsStateWithLifecycle().value.ready(it) } == true
+    val source by live.settings.source.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
     KeepScreenOn(state != null)
     LifecycleStartEffect(ready) {
-        if (ready != null) model.appear(ready)
+        if (ready != null) live.appear()
         // a turned phone goes on listening
-        onStopOrDispose { if (activity?.isChangingConfigurations != true) model.captions.disappear() }
+        onStopOrDispose { if (activity?.isChangingConfigurations != true) live.disappear() }
     }
-
-    // the permission may have been for one time only
-    val resume = rememberMicrophone(notifications = false, onAllowed = { if (ready != null) model.resume(ready) }, onDenied = onDenied)
+    val start = rememberListening(live, onDenied)
 
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
         val wide = maxWidth > maxHeight
-        val controls = @Composable { if (ready != null) Controls(model, state, resume, wide) }
+        val controls = @Composable { if (ready != null) Controls(model, state, { start(false) }, wide) }
         Row {
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 Header(language, direction, onLanguages, onTranslate, onBack)
@@ -180,9 +144,13 @@ fun CaptionsScreen(model: CaptionsModel, onLanguages: () -> Unit, onTranslate: (
                         Box(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) { FirstLanguage(languages.copy(selected = language), { model.container.languages.download(it) }, onLanguages, R.string.captions_first_language) }
                     }
                 } else {
-                    if (direction != null && !translating) TranslationDownload(model.container.translation, direction, Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp))
-                    Page(Modifier.weight(1f)) { Words(model, state, translating, Modifier.fillMaxSize()) }
-                    Notice(model, state, direction)
+                    Sources(source, onChoose = {
+                        live.choose(it)
+                        if (live.needsAccess) start(false)
+                    }, onWindow = { start(true) })
+                    direction?.takeUnless { translating }?.let { TranslationDownload(model.container.translation, it, Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp)) }
+                    Page(Modifier.weight(1f)) { Words(live, state, Modifier.fillMaxSize()) }
+                    Notice(live)
                 }
                 if (!wide) controls()
             }
@@ -218,27 +186,116 @@ private fun Header(language: Language?, direction: Direction?, onLanguages: () -
     }
 }
 
+/**
+ * Asks for what is still missing, and then listens; with true in the small window, which leads out of the app. The
+ * microphone may have been allowed for one time only, and the sound of the phone always is.
+ */
 @Composable
-private fun Words(model: CaptionsModel, state: Dictating?, translating: Boolean, modifier: Modifier) {
-    val text by model.captions.text.collectAsStateWithLifecycle()
-    val size by model.settings.size.collectAsStateWithLifecycle()
-    val problem by model.captions.problem.collectAsStateWithLifecycle()
-    val translator by model.translator.collectAsStateWithLifecycle()
-    val translated = translator?.lines?.collectAsStateWithLifecycle()?.value?.takeIf { translating }
-    if (text.isEmpty) Hint(state, problem != null, modifier) else Lines(text, translated, size, modifier)
+private fun rememberListening(live: LiveCaptions, onDenied: () -> Unit): (Boolean) -> Unit {
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    var small by rememberSaveable { mutableStateOf(false) }
+    var explaining by rememberSaveable { mutableStateOf(false) }
+    val listen = {
+        if (small) {
+            CaptionService.float(context)
+            activity?.moveTaskToBack(true)
+        } else {
+            live.resume()
+        }
+    }
+    val askPhone =
+        rememberLauncherForActivityResult(StartActivityForResult()) { result ->
+            val answer = result.data
+            if (result.resultCode == Activity.RESULT_OK && answer != null) {
+                CaptionService.listen(context, answer, floats = small)
+                if (small) activity?.moveTaskToBack(true)
+            }
+        }
+    val microphone =
+        rememberMicrophone(
+            notifications = false,
+            onAllowed = { if (live.needsAccess && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) askPhone.launch(CaptionService.question(context)) else listen() },
+            onDenied = onDenied,
+        )
+    // without it the window works too, only its notification is missing
+    val askNotifications = rememberLauncherForActivityResult(RequestPermission()) { microphone() }
+    val next = {
+        val missing =
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (small && missing) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) else microphone()
+    }
+    val askWindow = rememberLauncherForActivityResult(StartActivityForResult()) { if (CaptionWindow.allowed(context)) next() }
+    if (explaining) {
+        AlertDialog(
+            onDismissRequest = { explaining = false },
+            title = { Text(stringResource(R.string.captions_window)) },
+            text = { Text(stringResource(R.string.captions_window_allow)) },
+            confirmButton = {
+                TextButton({
+                    explaining = false
+                    askWindow.launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.fromParts("package", context.packageName, null)))
+                }) { Text(stringResource(R.string.open_settings)) }
+            },
+            dismissButton = { TextButton({ explaining = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    return { window ->
+        small = window
+        if (window && !CaptionWindow.allowed(context)) explaining = true else next()
+    }
 }
 
+/** What to listen to. Android lets nobody hear the phone before version 10. */
 @Composable
-private fun Hint(state: Dictating?, problem: Boolean, modifier: Modifier) {
-    val hint =
-        when {
-            state == null -> R.string.captions_paused
-            state.hearing -> R.string.captions_listening
-            else -> R.string.opening_microphone // what is said now is lost
+private fun Sources(chosen: CaptionSource, onChoose: (CaptionSource) -> Unit, onWindow: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(8.dp)) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                for (source in CaptionSource.entries) Chip(stringResource(source.label), source == chosen) { onChoose(source) }
+            }
         }
+        IconButton(onWindow) { Icon(painterResource(R.drawable.ic_small_window), stringResource(R.string.captions_window), tint = MaterialTheme.colorScheme.onSurface) }
+    }
+}
+
+private val CaptionSource.label
+    get() =
+        when (this) {
+            CaptionSource.MICROPHONE -> R.string.captions_microphone
+            CaptionSource.PHONE -> R.string.captions_phone
+            CaptionSource.BOTH -> R.string.captions_both
+        }
+
+@Composable
+private fun Words(live: LiveCaptions, state: Dictating?, modifier: Modifier) {
+    val text by live.captions.text.collectAsStateWithLifecycle()
+    val size by live.settings.size.collectAsStateWithLifecycle()
+    val problem by live.captions.problem.collectAsStateWithLifecycle()
+    val translated by live.translated.collectAsStateWithLifecycle()
+    if (text.isEmpty) Hint(captionHint(live, state).takeIf { problem == null }, modifier) else Lines(text, translated, size, modifier)
+}
+
+/** What to do while nothing was said yet. */
+@Composable
+internal fun captionHint(live: LiveCaptions, state: Dictating?): Int {
+    val source by live.settings.source.collectAsStateWithLifecycle()
+    val access by live.access.collectAsStateWithLifecycle()
+    return when {
+        source.phone && access == null -> R.string.captions_allow
+        state == null -> R.string.captions_paused
+        !state.hearing -> R.string.opening_microphone // what is said now is lost
+        source == CaptionSource.PHONE -> R.string.captions_listening_phone
+        else -> R.string.captions_listening
+    }
+}
+
+/** [hint] is null when the notice below says what is wrong. */
+@Composable
+private fun Hint(hint: Int?, modifier: Modifier) {
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(12.dp)) {
-        // the notice below says what is wrong
-        if (!problem) Text(stringResource(hint), color = MaterialTheme.colorScheme.onSurface, style = LiveTranscript)
+        if (hint != null) Text(stringResource(hint), color = MaterialTheme.colorScheme.onSurface, style = LiveTranscript)
         Text(stringResource(R.string.captions_private), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
     }
 }
@@ -266,8 +323,8 @@ private fun Lines(text: CaptionText, translated: Map<Long, TranslatedLine>?, siz
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom),
         ) {
             // always the same item, or else the list would stay with a line when a newer one comes
-            item(key = NEWEST) { Line(lines.first(), translated, size) }
-            items(lines.drop(1), key = { it.id }) { Line(it, translated, size) }
+            item(key = NEWEST) { CaptionLineText(lines.first(), translated, size.sp) }
+            items(lines.drop(1), key = { it.id }) { CaptionLineText(it, translated, size.sp) }
         }
         if (held != null) {
             Button(
@@ -286,12 +343,12 @@ private const val NEWEST = "newest"
 
 /** With a translation, that is what is read; what was said stands above it, smaller. */
 @Composable
-private fun Line(line: CaptionLine, translated: Map<Long, TranslatedLine>?, size: TextSize) {
+internal fun CaptionLineText(line: CaptionLine, translated: Map<Long, TranslatedLine>?, sp: Int) {
     val said = liveText(line.words, line.open)
-    val large = style(size.sp.toFloat())
+    val large = style(sp.toFloat())
     if (translated == null) return Text(said, Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurface, style = large)
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
-        Text(said, Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurfaceVariant, style = style(maxOf(size.sp * SAID, SMALLEST)))
+        Text(said, Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurfaceVariant, style = style(maxOf(sp * SAID, SMALLEST)))
         translated[line.id]?.let { Text(it.text, Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurface, style = large) }
     }
 }
@@ -300,23 +357,43 @@ private fun Line(line: CaptionLine, translated: Map<Long, TranslatedLine>?, size
 private const val SAID = 0.5f
 private const val SMALLEST = 16f
 
+/** What somebody should know about what is or isn't heard right now. */
 @Composable
-private fun Notice(model: CaptionsModel, state: Dictating?, direction: Direction?) {
-    val problem by model.captions.problem.collectAsStateWithLifecycle()
-    val text by model.captions.text.collectAsStateWithLifecycle()
+internal fun captionNotice(live: LiveCaptions): Int? {
+    val state by live.captions.state.collectAsStateWithLifecycle()
+    val problem by live.captions.problem.collectAsStateWithLifecycle()
+    val text by live.captions.text.collectAsStateWithLifecycle()
+    val source by live.settings.source.collectAsStateWithLifecycle()
+    val access by live.access.collectAsStateWithLifecycle()
+    val failed by live.failed.collectAsStateWithLifecycle()
     val allowed = ContextCompat.checkSelfPermission(LocalContext.current, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-    val notice =
-        when {
-            state == null && problem == DictationProblem.NO_MICROPHONE -> if (allowed) R.string.no_microphone else R.string.microphone_needed
-            state == null && problem == DictationProblem.FAILED -> R.string.captions_failed
-            state == null && !text.isEmpty -> R.string.captions_paused
-            state?.silenced == true -> R.string.silenced
-            direction != null && model.translationFailed == direction -> R.string.translate_failed
-            state?.skipped == true -> R.string.captions_skipped
-            else -> return
-        }
+    val now = state
+    return when {
+        now == null && source.phone && access == null -> R.string.captions_allow.takeUnless { text.isEmpty }
+        now == null && problem == DictationProblem.NO_MICROPHONE ->
+            when {
+                !allowed -> R.string.microphone_needed
+                source == CaptionSource.PHONE -> R.string.captions_no_phone
+                source == CaptionSource.BOTH -> R.string.captions_no_both
+                else -> R.string.no_microphone
+            }
+        now == null && problem == DictationProblem.FAILED -> R.string.captions_failed
+        now == null -> R.string.captions_paused.takeUnless { text.isEmpty }
+        now.silenced -> R.string.silenced
+        failed -> R.string.translate_failed
+        now.skipped -> R.string.captions_skipped
+        source == CaptionSource.PHONE && now.levels.size >= SILENT_BLOCKS && now.levels.takeLast(SILENT_BLOCKS).all { it == 0f } && text.isEmpty -> R.string.captions_phone_silent
+        else -> null
+    }
+}
+
+/** Six seconds: longer than most pauses of what plays. */
+private const val SILENT_BLOCKS = 60
+
+@Composable
+private fun Notice(live: LiveCaptions) {
     Text(
-        stringResource(notice),
+        stringResource(captionNotice(live) ?: return),
         Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
         MaterialTheme.colorScheme.primary,
         style = MaterialTheme.typography.bodyLarge,

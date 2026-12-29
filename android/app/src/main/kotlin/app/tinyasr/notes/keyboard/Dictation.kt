@@ -109,6 +109,10 @@ class Dictation(
         run.change { it.copy(finishing = true) }
     }
 
+    fun forgetProblem() {
+        _problem.value = null
+    }
+
     /** Ends at once; what has been typed stays. */
     fun cancel() = current?.cancel() ?: Unit
 

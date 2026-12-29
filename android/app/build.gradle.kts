@@ -22,8 +22,8 @@ android {
         applicationId = "app.tinyasr.notes"
         minSdk = oldestAndroid
         targetSdk = 37
-        versionCode = 16
-        versionName = "0.9.0"
+        versionCode = 17
+        versionName = "0.10.0"
         // Libraries bring code for 32-bit phones too, which would let the app be installed where it can't run.
         ndk { abiFilters += nativeTargets.keys }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

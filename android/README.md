@@ -15,7 +15,8 @@ the phone itself. The network is used only to download languages and, if you tur
   Each question then goes there with up to 40,000 characters of notes, chosen on the phone: what fits the question best, and
   the newest. Recordings never leave the phone; the key is encrypted, and stays on it.
 - **Live captions**: what people around you say, in large letters, for someone hard of hearing or a noisy room. Works
-  offline; neither the sound nor the words are kept.
+  offline; neither the sound nor the words are kept. From Android 10 on they can also be made of what the phone plays,
+  even with the volume at zero (not of calls, or apps that forbid it), and shown in a small window over other apps.
 - **Translate** a note, or live captions while people speak, between 82 languages with
   [tinytranslate](https://github.com/dkaraush/tinytranslate). Works offline after a download of about 46 MB for the first
   pair of languages, and 10 MB or so for each further one and direction.

@@ -4,6 +4,7 @@ import app.tinyasr.notes.audio.Mic
 import app.tinyasr.notes.audio.SAMPLE_RATE
 import app.tinyasr.notes.engine.Word
 import app.tinyasr.notes.keyboard.Dictation
+import app.tinyasr.notes.keyboard.Hear
 import app.tinyasr.notes.keyboard.Listener
 import app.tinyasr.notes.keyboard.Patience
 import app.tinyasr.notes.language.Language
@@ -14,11 +15,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
- * Shows what people around the phone say. It listens while its screen is in front, until somebody pauses it. Neither
+ * Writes down what is said. It listens from [appear] to [disappear], until somebody pauses it. Neither
  * the sound nor the words are stored. Use from the main thread.
  */
-class Captions(scope: CoroutineScope, startPaused: Boolean = false, openMic: (onSilenced: (Boolean) -> Unit) -> Mic) {
-    private val dictation = Dictation(scope, PATIENCE, openMic = openMic)
+class Captions(scope: CoroutineScope, hear: Hear = Dictation.NATIVE, openMic: (onSilenced: (Boolean) -> Unit) -> Mic) {
+    private val dictation = Dictation(scope, PATIENCE, hear, openMic)
     val state = dictation.state
     val problem = dictation.problem
 
@@ -26,8 +27,7 @@ class Captions(scope: CoroutineScope, startPaused: Boolean = false, openMic: (on
     val text: StateFlow<CaptionText> = _text.asStateFlow()
 
     /** By somebody, or because it ended by itself: only a tap goes on. */
-    var paused = startPaused
-        private set
+    var paused = false
 
     private var disappearing = false
 
@@ -48,16 +48,23 @@ class Captions(scope: CoroutineScope, startPaused: Boolean = false, openMic: (on
             }
         }
 
-    /** The screen is in front. Goes on listening unless somebody paused it. */
+    /** Somebody looks at it. Goes on listening unless somebody paused it. */
     fun appear(model: String, language: Language) {
         if (!paused) dictation.start(model, language, listener)
     }
 
-    /** The screen is gone: nobody reads any more. */
+    /** Nobody reads any more. */
     fun disappear() {
         disappearing = true
         dictation.cancel()
         disappearing = false
+    }
+
+    /** Begins anew the next time. */
+    fun forget() {
+        _text.value = CaptionText()
+        paused = false
+        dictation.forgetProblem()
     }
 
     fun resume(model: String, language: Language) {

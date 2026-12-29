@@ -64,7 +64,7 @@ private const val QUESTION = "question"
 
 /** All screens, and what leads from one to another. */
 @Composable
-fun AppScreens(container: Container, asked: MutableStateFlow<Long?>) {
+fun AppScreens(container: Container, asked: MutableStateFlow<Long?>, askedCaptions: MutableStateFlow<Boolean>) {
     val navigation = rememberNavController()
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -119,6 +119,13 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>) {
             navigation.open("$NOTE/$id")
         }
         asked.value = null
+    }
+
+    val captionsAsked by askedCaptions.collectAsStateWithLifecycle()
+    LaunchedEffect(captionsAsked) {
+        if (!captionsAsked) return@LaunchedEffect
+        if (!navigation.popBackStack(CAPTIONS, inclusive = false)) navigation.open(CAPTIONS)
+        askedCaptions.value = false
     }
 
     fun delete(id: Long) {

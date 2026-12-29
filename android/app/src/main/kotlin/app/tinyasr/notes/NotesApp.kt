@@ -12,7 +12,7 @@ import app.tinyasr.notes.ask.Asker
 import app.tinyasr.notes.audio.PhoneMic
 import app.tinyasr.notes.engine.Native
 import app.tinyasr.notes.captions.CaptionSettings
-import app.tinyasr.notes.captions.Captions
+import app.tinyasr.notes.captions.LiveCaptions
 import app.tinyasr.notes.keyboard.Dictation
 import app.tinyasr.notes.keyboard.KeyboardLanguage
 import app.tinyasr.notes.language.Catalog
@@ -30,6 +30,7 @@ import app.tinyasr.notes.translate.TranslationTarget
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 const val TAG = "TinyNotes"
@@ -73,7 +74,11 @@ class Container(app: Application) {
         Translation(packs, store, scope) { (from, to), text -> Native.translate(folder.path, from.pack, to.pack, to.code, text) }
     }
 
-    fun newCaptions(paused: Boolean) = Captions(scope, paused, ::PhoneMic)
+    private val lazyCaptions = lazy { LiveCaptions(scope, captionSettings, languages, { translation }, ::PhoneMic, combine(dictation.state, recorder.state) { dictating, recording -> dictating != null || recording != null }) }
+    val liveCaptions by lazyCaptions
+
+    /** Whether the recognizer is in use. */
+    val listening get() = recorder.state.value != null || dictation.state.value != null || (lazyCaptions.isInitialized() && liveCaptions.captions.state.value != null)
 
     val askSettings = AskSettings(app.getSharedPreferences("ask", Context.MODE_PRIVATE))
     val asker = Asker(notes, askSettings)
@@ -109,7 +114,7 @@ class NotesApp : Application() {
     /** The recognizer takes some 50 MB, and is loaded again in a moment. */
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level < TRIM_MEMORY_UI_HIDDEN || container.recorder.state.value != null || container.dictation.state.value != null) return
+        if (level < TRIM_MEMORY_UI_HIDDEN || container.listening) return
         container.scope.launch(Dispatchers.Default) {
             Native.unload()
             Log.d(TAG, "recognizer unloaded")
