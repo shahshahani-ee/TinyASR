@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -26,6 +27,7 @@ import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import app.tinyasr.notes.R
 import app.tinyasr.notes.container
 import app.tinyasr.notes.ui.NotesTheme
 
@@ -89,10 +91,15 @@ class VoiceKeyboard :
 
     override fun onCreateInputView(): View {
         // Compose looks for these at the root of the window
-        window.window!!.decorView.let {
+        val window = window.window!!
+        window.decorView.let {
             it.setViewTreeLifecycleOwner(this)
             it.setViewTreeSavedStateRegistryOwner(this)
         }
+        // from Android 15 on the keyboard reaches behind the bar by itself
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = getColor(R.color.frame)
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = false
         return ComposeView(this).apply {
             setContent { NotesTheme { KeyboardPanel(container, target, allowed, keys) } }
         }
@@ -160,8 +167,8 @@ class VoiceKeyboard :
     override fun onDestroy() {
         container.dictation.cancel()
         unregisterReceiver(screenOff)
+        super.onDestroy() // still calls onFinishInputView
         lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
-        super.onDestroy()
     }
 
     /** On its side, a phone would show nothing of the app but a copy of the field. */

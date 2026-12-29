@@ -92,6 +92,7 @@ fun KeyboardPanel(container: Container, target: Target, allowed: Boolean, keys: 
     val view = LocalView.current
     DisposableEffect(dictating != null) {
         view.keepScreenOn = dictating != null
+        if (dictating != null) choosing = false
         onDispose { view.keepScreenOn = false }
     }
     Column(
