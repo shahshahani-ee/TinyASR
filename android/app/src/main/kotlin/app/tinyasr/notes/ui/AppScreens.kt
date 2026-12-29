@@ -1,0 +1,193 @@
+package app.tinyasr.notes.ui
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import app.tinyasr.notes.Container
+import app.tinyasr.notes.R
+import app.tinyasr.notes.record.Early
+import app.tinyasr.notes.record.Ending
+import app.tinyasr.notes.record.RecordingService
+import kotlinx.coroutines.launch
+
+private const val NOTES = "notes"
+private const val RECORDING = "recording"
+private const val NOTE = "note"
+private const val LANGUAGES = "languages"
+private const val WRITE_AGAIN = "write-again"
+private const val ID = "id"
+
+/** All screens, and what leads from one to another. */
+@Composable
+fun AppScreens(container: Container) {
+    val navigation = rememberNavController()
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    val snackbars = remember { SnackbarHostState() }
+    val recording by container.recorder.state.collectAsStateWithLifecycle()
+    val ending by container.recorder.ending.collectAsStateWithLifecycle()
+
+    val record = rememberRecordingStart(
+        onAllowed = {
+            RecordingService.start(context)
+            navigation.open(RECORDING)
+        },
+        onDenied = {
+            scope.launch {
+                val answer = snackbars.showSnackbar(resources.getString(R.string.microphone_needed), resources.getString(R.string.open_settings))
+                if (answer == SnackbarResult.ActionPerformed) context.openAppSettings()
+            }
+        },
+    )
+
+    LaunchedEffect(ending) {
+        val how = ending ?: return@LaunchedEffect
+        container.recorder.endingSeen()
+        val recordingShown = navigation.currentDestination?.route == RECORDING
+        if (recordingShown) navigation.popBackStack(NOTES, inclusive = false)
+        if (how is Ending.Saved && recordingShown) navigation.open("$NOTE/${how.noteId}")
+        val message =
+            when (how) {
+                is Ending.Saved ->
+                    when (how.early) {
+                        null -> null
+                        Early.FAILED -> R.string.cut_short
+                        Early.NO_SPACE -> R.string.cut_short_space
+                        Early.LONGEST -> R.string.cut_short_longest
+                    }
+                Ending.NoMicrophone -> R.string.no_microphone
+                Ending.NotStored -> R.string.not_stored
+            }
+        // in the outer scope: this effect ends as soon as the ending is marked as seen
+        if (message != null) scope.launch { snackbars.showSnackbar(resources.getString(message), duration = SnackbarDuration.Long) }
+    }
+
+    fun delete(id: Long) {
+        scope.launch {
+            container.storing { container.notes.delete(id) }
+            val answer = snackbars.showSnackbar(resources.getString(R.string.note_deleted), resources.getString(R.string.undo), duration = SnackbarDuration.Long)
+            // if the app ends before this, the note is purged at its next start
+            container.storing { if (answer == SnackbarResult.ActionPerformed) container.notes.restore(id) else container.notes.purge(id) }
+        }
+    }
+
+    Surface {
+        Box(Modifier.fillMaxSize()) {
+            NavHost(navigation, startDestination = NOTES) {
+                composable(NOTES) {
+                    NotesScreen(
+                        model = viewModel { NotesModel(container) },
+                        onOpen = { navigation.open("$NOTE/$it") },
+                        onRecord = record,
+                        onRecording = { navigation.open(RECORDING) },
+                        onLanguages = { navigation.open(LANGUAGES) },
+                    )
+                }
+                composable(RECORDING) {
+                    RecordingScreen(
+                        recording = recording,
+                        recorder = container.recorder,
+                        onLeave = { navigation.popBackStack(NOTES, inclusive = false) },
+                    )
+                }
+                composable("$NOTE/{$ID}", listOf(navArgument(ID) { type = NavType.LongType })) { entry ->
+                    val id = entry.arguments!!.getLong(ID)
+                    NoteScreen(
+                        model = viewModel { NoteModel(id, container) },
+                        onBack = { navigation.popBackStack() },
+                        onWriteAgain = { navigation.open("$WRITE_AGAIN/$id") },
+                        onDelete = {
+                            navigation.popBackStack(NOTES, inclusive = false)
+                            delete(id)
+                        },
+                    )
+                }
+                composable(LANGUAGES) {
+                    LanguagesScreen(
+                        languages = container.languages,
+                        chosen = container.languages.state.collectAsStateWithLifecycle().value.selected,
+                        onChoose = {
+                            container.languages.select(it)
+                            container.languages.download(it)
+                            navigation.popBackStack()
+                        },
+                        onBack = { navigation.popBackStack() },
+                    )
+                }
+                composable("$WRITE_AGAIN/{$ID}", listOf(navArgument(ID) { type = NavType.LongType })) { entry ->
+                    LanguagesScreen(
+                        languages = container.languages,
+                        chosen = null,
+                        again = true,
+                        onChoose = {
+                            container.transcriber.transcribe(entry.arguments!!.getLong(ID), it)
+                            navigation.popBackStack()
+                        },
+                        onBack = { navigation.popBackStack() },
+                    )
+                }
+            }
+            SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = 112.dp))
+        }
+    }
+}
+
+/** Ignores the second of two quick taps. */
+private fun NavHostController.open(route: String) = navigate(route) { launchSingleTop = true }
+
+/** Asks for what recording needs, then starts it. Without notifications it works too, only without their controls. */
+@Composable
+private fun rememberRecordingStart(onAllowed: () -> Unit, onDenied: () -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val ask =
+        rememberLauncherForActivityResult(RequestMultiplePermissions()) { answers ->
+            if (answers[Manifest.permission.RECORD_AUDIO] == true) onAllowed() else onDenied()
+        }
+    return {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            onAllowed()
+        } else {
+            val notifications = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
+            ask.launch((listOf(Manifest.permission.RECORD_AUDIO) + notifications).toTypedArray())
+        }
+    }
+}
+
+private fun Context.openAppSettings() =
+    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))

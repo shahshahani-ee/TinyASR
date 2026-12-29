@@ -1,0 +1,133 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Tiny Player",
+  "version": "0.1.0",
+  "identifier": "app.tinyasr.player",
+  "build": {
+    "frontendDist": "./ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Tiny Player",
+        "width": 1100,
+        "height": 680,
+        "minWidth": 520,
+        "minHeight": 340,
+        "transparent": true,
+        "decorations": false,
+        "theme": "Dark",
+        "dragDropEnabled": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico"
+    ],
+    "license": "GPL-3.0-or-later",
+    "licenseFile": "../LICENSE",
+    "resources": {
+      "bin/libmpv-2.dll": "libmpv-2.dll"
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "3g2",
+          "3gp",
+          "amv",
+          "asf",
+          "avi",
+          "divx",
+          "dv",
+          "evo",
+          "f4v",
+          "flv",
+          "gif",
+          "h264",
+          "h265",
+          "hevc",
+          "ivf",
+          "m1v",
+          "m2t",
+          "m2ts",
+          "m2v",
+          "m4v",
+          "mjpeg",
+          "mkv",
+          "mov",
+          "mp4",
+          "mpe",
+          "mpeg",
+          "mpg",
+          "mpv",
+          "mts",
+          "mxf",
+          "nut",
+          "ogm",
+          "ogv",
+          "qt",
+          "rm",
+          "rmvb",
+          "ts",
+          "vob",
+          "webm",
+          "wmv",
+          "wtv",
+          "y4m"
+        ],
+        "name": "Tiny Player video",
+        "role": "Viewer"
+      },
+      {
+        "ext": [
+          "aac",
+          "ac3",
+          "aif",
+          "aiff",
+          "alac",
+          "amr",
+          "ape",
+          "au",
+          "caf",
+          "dff",
+          "dsf",
+          "dts",
+          "eac3",
+          "flac",
+          "m4a",
+          "m4b",
+          "mka",
+          "mp2",
+          "mp3",
+          "mpc",
+          "oga",
+          "ogg",
+          "opus",
+          "spx",
+          "tak",
+          "thd",
+          "tta",
+          "wav",
+          "wma",
+          "wv"
+        ],
+        "name": "Tiny Player audio",
+        "role": "Viewer"
+      }
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      }
+    }
+  }
+}

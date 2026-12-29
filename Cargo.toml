@@ -1,0 +1,43 @@
+[workspace]
+members = ["speech", "player"]
+exclude = ["vendor"]
+
+[package]
+name = "tinyasr-desktop"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "GPL-3.0-or-later"
+description = "Offline speech recognition for Windows, built on tinyasr"
+
+[lib]
+name = "tinyasr_desktop"
+
+[[bin]]
+name = "tinyasr-desktop"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+speech = { path = "speech" }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
+windows = { version = "0.61", features = ["Win32_Graphics_Dwm"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+# The recognizer is unusable without optimization, also while developing.
+[profile.dev.package.tinyasr]
+opt-level = 3
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

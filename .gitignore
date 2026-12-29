@@ -1,0 +1,5 @@
+/target
+/gen
+/player/gen
+/player/bin/*.dll
+/.impeccable

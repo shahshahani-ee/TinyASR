@@ -1,0 +1,55 @@
+# Tiny Notes
+
+Voice notes for Android 8 and later that write themselves down, with [tinyasr](https://github.com/dkaraush/tinyasr) on
+the phone itself. The network is used only to download languages.
+
+- **Speak** and read along; pause, go on, or leave the app: recording continues, with its controls in a notification.
+- **Listen again**: the word being spoken is marked, and a tap on a word goes there.
+- **Correct** the text. Words that stay keep their place in the recording.
+- **Write down again** in another language, or more accurately than while speaking.
+- **Search**, share the text or the sound, delete with undo.
+- **Voice keyboard**: speak instead of typing in any app. It has its own icon, which leads through switching it on.
+
+A note can be up to 3 hours long. Notes are not part of cloud backups; from Android 12 on they move along to a new
+phone.
+
+## Building
+
+Needs the Android SDK (platform 37) with NDK 25.2.9519653, JDK 17+, and Rust with
+`rustup target add aarch64-linux-android x86_64-linux-android`. Put the SDK's folder into `local.properties`
+(`sdk.dir=...`).
+
+```powershell
+.\gradlew :app:assembleRelease      # app\build\outputs\apk\release\app-release.apk
+```
+
+Without a `keystore.properties` (storeFile, storePassword, keyAlias, keyPassword) the release is signed with the debug
+key. Choose a key before giving the app to others: updates must be signed with the same one.
+
+## Layout
+
+| | |
+|---|---|
+| `native/` | Rust: runs tinyasr (`../vendor/tinyasr`) for the app; Gradle builds it |
+| `app/.../engine` | calls it; words, their times, and what happens to them when the text is edited |
+| `app/.../language` | the catalog (`../speech/assets/catalog.json`), downloads and the chosen language |
+| `app/.../audio` | microphone, AAC writing and reading |
+| `app/.../record` | recording with live recognition, writing down afterwards, rescue after a crash |
+| `app/.../note` | the database |
+| `app/.../keyboard` | the voice keyboard: dictation into the text field of another app, and its setup |
+| `app/.../ui` | the screens (Compose) |
+
+While recording, the sound goes to a file that is readable up to its last moment. If recognition fails or falls behind,
+or the app dies, the note is written down from that file.
+
+## Tests
+
+```powershell
+.\gradlew :app:testDebugUnitTest
+cargo test --manifest-path native\Cargo.toml
+.\gradlew :app:connectedDebugAndroidTest   # on every connected device; needs English downloaded in the app
+```
+
+## License
+
+GPL-3.0-or-later, like tinyasr and its models.

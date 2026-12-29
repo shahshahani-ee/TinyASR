@@ -1,0 +1,91 @@
+package app.tinyasr.notes
+
+import android.app.Application
+import android.content.Context
+import android.database.sqlite.SQLiteException
+import android.util.Log
+import android.widget.Toast
+import androidx.room.Room
+import app.tinyasr.notes.audio.PhoneMic
+import app.tinyasr.notes.engine.Native
+import app.tinyasr.notes.keyboard.Dictation
+import app.tinyasr.notes.keyboard.KeyboardLanguage
+import app.tinyasr.notes.language.Catalog
+import app.tinyasr.notes.language.Languages
+import app.tinyasr.notes.language.ModelStore
+import app.tinyasr.notes.note.NoteDatabase
+import app.tinyasr.notes.note.NoteRepository
+import app.tinyasr.notes.record.Recorder
+import app.tinyasr.notes.record.Transcriber
+import app.tinyasr.notes.record.rescueUnfinished
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
+
+const val TAG = "TinyNotes"
+
+/** Everything that lives as long as the app does. */
+class Container(app: Application) {
+    val context: Context = app
+
+    /** For work that goes on when its screen is left. */
+    val scope = MainScope()
+    private val catalog = Catalog.parse(app.assets.open("catalog.json").use { it.reader().readText() })
+    private val preferences = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    val languages =
+        Languages(
+            catalog = catalog,
+            store = ModelStore(File(app.filesDir, "models"), ModelStore.url(catalog)),
+            preferences = preferences,
+            scope = scope,
+        )
+    val notes =
+        NoteRepository(
+            Room.databaseBuilder(app, NoteDatabase::class.java, "notes.db").build().notes(),
+            File(app.filesDir, "notes"),
+        )
+    val transcriber = Transcriber(notes, languages, scope)
+    val recorder = Recorder(notes, languages, transcriber, scope, ::PhoneMic)
+    val keyboardLanguage = KeyboardLanguage(preferences)
+    val dictation = Dictation(scope, ::PhoneMic)
+
+    /** Does [work] with notes; a full phone is a message and not the end of the app. */
+    suspend fun storing(work: suspend () -> Unit) =
+        try {
+            work()
+        } catch (e: SQLiteException) {
+            Log.e(TAG, "not stored", e)
+            Toast.makeText(context, R.string.not_stored, Toast.LENGTH_LONG).show()
+        }
+
+    init {
+        val startedAt = System.currentTimeMillis()
+        scope.launch {
+            storing { notes.purgeDeleted() }
+            storing { rescueUnfinished(notes, transcriber, catalog, startedAt) }
+        }
+    }
+}
+
+class NotesApp : Application() {
+    lateinit var container: Container
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = Container(this)
+    }
+
+    /** The recognizer takes some 50 MB, and is loaded again in a moment. */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level < TRIM_MEMORY_UI_HIDDEN || container.recorder.state.value != null || container.dictation.state.value != null) return
+        container.scope.launch(Dispatchers.Default) {
+            Native.unload()
+            Log.d(TAG, "recognizer unloaded")
+        }
+    }
+}
+
+val Context.container get() = (applicationContext as NotesApp).container

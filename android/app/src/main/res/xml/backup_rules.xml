@@ -1,0 +1,15 @@
+<!-- Android 12 and later. Notes move along to a new phone, but not into the cloud: they stay with their owner. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="database" path="." />
+        <include domain="sharedpref" path="." />
+        <include domain="file" path="notes/" />
+    </device-transfer>
+</data-extraction-rules>

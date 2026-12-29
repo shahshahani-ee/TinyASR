@@ -1,0 +1,57 @@
+/* Captions over other windows: always on the dark frame color, readable over any video. */
+body {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--frame) url(textures/weave.png) 0 0 / 160px;
+  color: var(--on-frame);
+  user-select: none;
+  cursor: grab;
+}
+body:active { cursor: grabbing; }
+/* the text grows with the window */
+#lines {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; justify-content: end;
+  padding: 14px 56px 16px 24px;
+  font: clamp(17px, 1.6vw + 9.5px, 40px)/1.45 var(--reading);
+  mask: linear-gradient(to bottom, transparent, #000 38%);
+}
+#lines p { flex: none; margin: .22em 0 0; overflow-wrap: anywhere; }
+#lines p:not(:last-child) { opacity: .78; }
+#lines span { color: var(--on-frame-soft); }
+#lines b { margin-inline-end: .3em; font: 600 .72em/1 "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+#lines b.you { color: #a9b5ff; }
+#lines b.others { color: var(--coral); }
+#lines :is(p, span) { cursor: inherit; }
+#hint { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 40px 24px 16px; text-align: center; font-size: 15px; color: var(--on-frame-soft); }
+#hint:empty { display: none; }
+
+/* controls stay out of the way until the pointer or the keyboard comes near */
+#bar {
+  position: absolute; inset: 0 0 auto auto;
+  display: flex; align-items: center; gap: 4px;
+  padding: 8px;
+  border-radius: 0 0 0 10px;
+}
+#bar button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: var(--frame-raised); color: var(--on-frame); opacity: 0; transition: opacity .2s, background-color .15s; }
+body:hover #bar button, body:has(:focus-visible) #bar button, body:has(#hint:not(:empty)) #bar button { opacity: 1; }
+#bar button:hover { background: var(--frame-hover); }
+#bar button:disabled { opacity: .4; }
+#bar button::before { content: ""; width: 16px; height: 16px; background: currentColor; mask: var(--icon) center / contain no-repeat; }
+:focus-visible { outline: 2px solid var(--coral); outline-offset: 1px; }
+#listen { --icon: url(icons/microphone.svg); }
+body #bar #listen:not(.live) { background: var(--coral); color: var(--on-coral); }
+body #bar #listen:not(.live):hover { background: var(--coral-bright); }
+#listen.live { --icon: url(icons/stop.svg); }
+#listen.live::before { background: var(--coral); }
+#main { --icon: url(icons/window.svg); }
+#close { --icon: url(icons/close.svg); }
+
+/* in its own corner, where the buttons appear */
+#meter { position: absolute; top: 14px; right: 20px; display: flex; align-items: center; gap: 3px; height: 18px; transition: opacity .2s; }
+body:hover #meter, body:has(:focus-visible) #meter, body:has(#hint:not(:empty)) #meter { opacity: 0; }
+#meter i { width: 3px; height: 100%; border-radius: 2px; background: var(--coral); transform: scaleY(.15); transition: transform .12s ease-out; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (forced-colors: active) { #bar button::before { background: ButtonText; } body { background-image: none; } }

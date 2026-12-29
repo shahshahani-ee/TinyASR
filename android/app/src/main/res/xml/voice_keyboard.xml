@@ -1,0 +1,9 @@
+<!-- "voice": other keyboards may offer it behind their microphone key. -->
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="app.tinyasr.notes.keyboard.KeyboardSetupActivity"
+    android:supportsSwitchingToNextInputMethod="true">
+    <subtype
+        android:imeSubtypeMode="voice"
+        android:label="@string/keyboard_name"
+        android:overridesImplicitlyEnabledSubtype="true" />
+</input-method>

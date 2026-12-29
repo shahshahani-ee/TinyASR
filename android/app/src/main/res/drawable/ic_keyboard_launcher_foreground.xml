@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- a voice above the space bar of a keyboard -->
+    <path android:strokeColor="#FF8A70" android:strokeWidth="5" android:strokeLineCap="round"
+        android:pathData="M36,43V51M45,36V58M54,31V63M63,36V58M72,43V51" />
+    <path android:strokeColor="#F1F1FB" android:strokeWidth="5" android:strokeLineCap="round"
+        android:pathData="M40,75H68" />
+</vector>

@@ -1,0 +1,124 @@
+<resources>
+    <string name="app_name">Tiny Notes</string>
+
+    <!-- list -->
+    <string name="notes">Notes</string>
+    <string name="search_notes">Search notes</string>
+    <string name="clear_search">Clear search</string>
+    <string name="empty_title">Say what\'s on your mind</string>
+    <string name="empty_text">Tap + and speak – your notes are written down and kept here. Everything happens on this phone – your voice is never sent anywhere.</string>
+    <string name="nothing_found">No note contains “%1$s”.</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="untitled">Note without words</string>
+    <string name="new_note">New note</string>
+    <string name="note_deleted">Note deleted</string>
+    <string name="undo">Undo</string>
+
+    <!-- the first language -->
+    <string name="first_language">To write down what you say, Tiny Notes needs your language. It\'s downloaded once and then works offline.</string>
+    <string name="download_language">Download %1$s · %2$d MB</string>
+    <string name="downloading_language">Downloading %1$s · %2$d%%</string>
+    <string name="other_language">Choose another language</string>
+    <string name="choose_language">Choose a language</string>
+    <string name="spoken_language">Language you speak: %1$s</string>
+
+    <!-- recording -->
+    <string name="recording_channel">Recording</string>
+    <string name="recording">Recording</string>
+    <string name="recording_paused">Paused</string>
+    <string name="recording_finishing">Finishing your note…</string>
+    <string name="back_to_recording">Back to the recording</string>
+    <string name="opening_microphone">One moment…</string>
+    <string name="speak_now">Speak – your words appear here.</string>
+    <string name="words_later">The words will be written down when you stop.</string>
+    <string name="silenced">Another app is using the microphone, so nothing is heard right now.</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="stop_and_save">Stop and save</string>
+    <string name="discard">Discard</string>
+    <string name="discard_question">Discard this recording?</string>
+    <string name="discard_text">Its sound and text will be gone.</string>
+    <string name="keep_recording">Keep it</string>
+    <string name="hide_recording">Leave this screen; recording goes on</string>
+    <string name="cut_short">The recording ended early because the microphone stopped working. Everything until then is saved.</string>
+    <string name="cut_short_space">The recording ended because this phone is almost full. Everything until then is saved.</string>
+    <string name="cut_short_longest">A note can be up to 3 hours long. This one is saved – start a new one to go on.</string>
+    <string name="not_stored">This phone is full, so that couldn\'t be saved. Free some space, then open Tiny Notes again.</string>
+    <string name="no_microphone">The microphone isn\'t available. Another app may be using it – close it and try again.</string>
+    <string name="microphone_needed">Tiny Notes needs the microphone to hear you.</string>
+    <string name="open_settings">Settings</string>
+
+    <!-- a note -->
+    <string name="back">Back</string>
+    <string name="more">More options</string>
+    <string name="title">Title</string>
+    <string name="edit_text">Edit text</string>
+    <string name="done">Done</string>
+    <string name="share_text">Share text</string>
+    <string name="share_audio">Share recording</string>
+    <string name="copy_text">Copy text</string>
+    <string name="write_again">Write down again…</string>
+    <string name="delete">Delete</string>
+    <string name="play">Play</string>
+    <string name="playback_position">Position in the recording</string>
+    <string name="playback_speed">Speed %1$s×</string>
+    <string name="cannot_play">This recording can\'t be played.</string>
+    <string name="no_words">No words were heard in this recording. If you spoke another language, write it down again in that one.</string>
+    <string name="writing_waiting">Getting ready to write it down…</string>
+    <string name="writing">Writing it down… %1$d%%</string>
+    <string name="not_written">This recording isn\'t written down yet.</string>
+    <string name="write_down">Write it down</string>
+    <string name="writing_no_language">The language couldn\'t be downloaded. Your recording is safe – check your connection and try again.</string>
+    <string name="writing_failed">The recording couldn\'t be written down. It\'s safe and can be played. Try again, or remove the language and download it again.</string>
+
+    <!-- languages -->
+    <string name="languages">Language you speak</string>
+    <string name="write_again_title">Write down again in…</string>
+    <string name="write_again_text">This replaces the text of the note, including your changes to it.</string>
+    <string name="search_languages">Search languages</string>
+    <string name="on_this_phone">On this phone</string>
+    <string name="to_download">To download</string>
+    <string name="no_language_found">There is no language called “%1$s”.</string>
+    <string name="size_mb">%1$d MB</string>
+    <string name="percent">%1$d%%</string>
+    <string name="cancel_download">Cancel download of %1$s</string>
+    <string name="remove_language">Remove %1$s</string>
+    <string name="remove_question">Remove from this phone?</string>
+    <string name="remove_text">This removes %1$s. Your notes stay, and you can download it again at any time.</string>
+    <string name="remove">Remove</string>
+    <string name="cancel">Cancel</string>
+    <string name="download_network">The download stopped. Check your connection and tap to go on where it left off.</string>
+    <string name="download_damaged">The download was damaged on the way. Tap to try again.</string>
+    <string name="download_no_space">There isn\'t enough space on this phone. Free about 120 MB, then tap to try again.</string>
+    <string name="download_storage">The phone couldn\'t store the download. Tap to try again.</string>
+
+    <!-- voice keyboard -->
+    <string name="keyboard_name">Voice keyboard</string>
+    <string name="keyboard_about">Speak instead of typing, in any app. Everything happens on this phone – your voice is never stored or sent anywhere.</string>
+    <string name="keyboard_step_language_text">It\'s downloaded once and then works offline.</string>
+    <string name="keyboard_step_microphone">Allow the microphone</string>
+    <string name="keyboard_step_microphone_text">It listens only after you tap the microphone.</string>
+    <string name="keyboard_allow">Allow</string>
+    <string name="keyboard_step_enable">Turn the keyboard on</string>
+    <string name="keyboard_step_enable_text">In the list, turn on “Voice keyboard”. Android warns about every keyboard you add; this one keeps nothing you type or say.</string>
+    <string name="keyboard_enable">Open the list</string>
+    <string name="keyboard_step_try">Switch to it and try</string>
+    <string name="keyboard_step_try_text">Choose “Voice keyboard”, tap the field, then the microphone. In other apps, switch with the keyboard button at the bottom of the screen.</string>
+    <string name="keyboard_choose">Choose keyboard</string>
+    <string name="keyboard_try_field">Try it here</string>
+    <string name="keyboard_set_up">Set up voice keyboard</string>
+    <string name="keyboard_not_ready">A language or the microphone is still missing.</string>
+    <string name="keyboard_secret">Passwords aren\'t spoken. Switch to your other keyboard for this field.</string>
+    <string name="keyboard_recording">Tiny Notes is recording a note. Stop it to speak here.</string>
+    <string name="keyboard_finishing">Typing the last words…</string>
+    <string name="keyboard_failed">That didn\'t work. Tap to try again, or download the language again in Tiny Notes.</string>
+    <string name="keyboard_hint">Tap and speak</string>
+    <string name="keyboard_change_language">Change language</string>
+    <string name="keyboard_speak">Speak</string>
+    <string name="keyboard_stop">Stop listening</string>
+    <string name="keyboard_other">Other keyboard</string>
+    <string name="keyboard_space">Space</string>
+    <string name="keyboard_delete">Delete</string>
+    <string name="keyboard_new_line">New line</string>
+</resources>

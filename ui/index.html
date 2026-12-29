@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>TinyASR</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="style.css">
+<script src="captions.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <button id="language" class="picker" type="button" aria-haspopup="dialog" title="Choose the language (Ctrl+L)">
+    <span class="picker-label">Language</span>
+    <span id="language-name" class="picker-value"></span>
+  </button>
+  <label class="picker microphone">
+    <span class="picker-label">Microphone</span>
+    <select id="microphone" class="picker-value"></select>
+  </label>
+  <label class="picker playback" title="What other apps play: calls, videos, music. With the microphone on too, lines are marked You or Others.">
+    <span class="picker-label">Sound from apps</span>
+    <select id="playback" class="picker-value"></select>
+  </label>
+  <div class="actions">
+    <button id="copy" type="button" title="Copy the text (Ctrl+Shift+C)">Copy</button>
+    <label class="save" title="Save the transcript as a file">
+      <span class="visually-hidden">Save the transcript as</span>
+      <select id="save">
+        <option value="" selected hidden>Save as…</option>
+        <option value="txt">Text (.txt)</option>
+        <option value="srt">Subtitles (.srt)</option>
+        <option value="vtt">Web subtitles (.vtt)</option>
+      </select>
+    </label>
+    <button id="clear" type="button">Clear</button>
+  </div>
+</header>
+
+<main id="page" tabindex="-1">
+  <div id="empty">
+    <svg id="art" viewBox="0 0 292 88" aria-hidden="true">
+      <g class="sound"><path d="M6 37v14"/><path d="M17 31v26"/><path d="M28 22v44"/><path d="M39 29v30"/><path d="M50 15v58"/><path d="M61 6v76"/><path d="M72 20v48"/><path d="M83 11v66"/><path d="M94 25v38"/><path d="M105 17v54"/><path d="M116 30v28"/><path d="M127 35v18"/></g>
+      <g class="text"><path d="M152 24h96"/><path d="M152 44h132"/><path d="M152 64h62"/></g>
+    </svg>
+    <h1>Speak, or drop a recording here.</h1>
+    <p>Speech is turned into text on this PC. Your audio is never uploaded.</p>
+    <p>In a meeting, turn on both the microphone and the sound from apps: lines are marked You or Others. Use headphones, so the microphone doesn’t hear the others.</p>
+  </div>
+  <div id="transcript" role="log" aria-label="Transcript"></div>
+</main>
+
+<div id="notice" role="status" hidden>
+  <span id="notice-text"></span>
+  <button id="notice-action" type="button" hidden></button>
+  <button id="notice-close" class="icon" type="button" aria-label="Dismiss"></button>
+</div>
+
+<footer>
+  <button id="listen" class="primary" type="button" title="Start or stop (Ctrl+Enter)">Start listening</button>
+  <button id="open" type="button" title="Transcribe a file (Ctrl+O)">Open a file…</button>
+  <div id="activity">
+    <div id="meter" aria-hidden="true" hidden></div>
+    <progress id="progress" max="1" aria-label="Progress" hidden></progress>
+    <span id="status"></span>
+  </div>
+  <button id="float" type="button" aria-pressed="false" title="Show the live text in a small window on top of videos and meetings (Ctrl+Shift+F)">Float on top</button>
+</footer>
+
+<div id="drop" hidden>Drop to transcribe</div>
+
+<dialog id="languages" aria-labelledby="languages-title">
+  <div class="dialog-head">
+    <h2 id="languages-title">Language</h2>
+    <button id="languages-close" class="icon" type="button" aria-label="Close"></button>
+  </div>
+  <p id="languages-hint" hidden></p>
+  <input id="search" type="search" placeholder="Search languages" aria-label="Search languages" spellcheck="false">
+  <div id="language-list"></div>
+</dialog>
+</body>
+</html>

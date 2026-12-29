@@ -1,0 +1,834 @@
+{
+ "commit": "39021c5372df3d311c9968583c60331e03ab097b",
+ "models": [
+  {
+   "id": "en-ru-uk",
+   "bytes": 33400935,
+   "blob": "b3c9fc7d8f0270eaeae847dfb85d43e81450308f",
+   "langs": [
+    {
+     "code": "en",
+     "name": "English",
+     "native": "English",
+     "variant": null
+    },
+    {
+     "code": "ru",
+     "name": "Russian",
+     "native": "Русский",
+     "variant": null
+    },
+    {
+     "code": "uk",
+     "name": "Ukrainian",
+     "native": "Українська",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "en-es-it-pt",
+   "bytes": 32201841,
+   "blob": "fa7fd4dd5521159511303a93b307cef17dfbd7b7",
+   "langs": [
+    {
+     "code": "es",
+     "name": "Spanish",
+     "native": "Español",
+     "variant": null
+    },
+    {
+     "code": "it",
+     "name": "Italian",
+     "native": "Italiano",
+     "variant": null
+    },
+    {
+     "code": "pt",
+     "name": "Portuguese",
+     "native": "Português",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "uz",
+   "bytes": 34192850,
+   "blob": "c401f86636f691edb358866ac1deafed68cc812f",
+   "langs": [
+    {
+     "code": "uz-Latn",
+     "name": "Uzbek",
+     "native": "Oʻzbekcha",
+     "variant": "Latin"
+    },
+    {
+     "code": "uz-Latin-Russian",
+     "name": "Uzbek",
+     "native": "Oʻzbekcha",
+     "variant": "Latin, mixed with Russian"
+    },
+    {
+     "code": "uz-Cyrl",
+     "name": "Uzbek",
+     "native": "Oʻzbekcha",
+     "variant": "Cyrillic"
+    }
+   ]
+  },
+  {
+   "id": "fa",
+   "bytes": 35815700,
+   "blob": "548616f1c77cf1bc24e23b851b1d4f83310f2871",
+   "langs": [
+    {
+     "code": "fa",
+     "name": "Persian",
+     "native": "فارسی",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "en-km",
+   "bytes": 30127841,
+   "blob": "d27d2c9df9ecf6fdb60a7a4f5a08e22a402c2264",
+   "langs": [
+    {
+     "code": "km",
+     "name": "Khmer",
+     "native": "ខ្មែរ",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "ar",
+   "bytes": 31288207,
+   "blob": "e5b5af55e1ffcb6a8810ac80c3f84070c519e02d",
+   "langs": [
+    {
+     "code": "ar",
+     "name": "Arabic",
+     "native": "العربية",
+     "variant": null
+    },
+    {
+     "code": "ar-EG",
+     "name": "Arabic",
+     "native": "العربية",
+     "variant": "Egyptian"
+    },
+    {
+     "code": "ar-Levantine",
+     "name": "Arabic",
+     "native": "العربية",
+     "variant": "Levantine"
+    },
+    {
+     "code": "ar-Gulf",
+     "name": "Arabic",
+     "native": "العربية",
+     "variant": "Gulf"
+    },
+    {
+     "code": "ar-IQ",
+     "name": "Arabic",
+     "native": "العربية",
+     "variant": "Iraqi"
+    },
+    {
+     "code": "ar-MA",
+     "name": "Arabic",
+     "native": "العربية",
+     "variant": "Moroccan"
+    },
+    {
+     "code": "ar-DZ",
+     "name": "Arabic",
+     "native": "العربية",
+     "variant": "Algerian"
+    },
+    {
+     "code": "ar-TN",
+     "name": "Arabic",
+     "native": "العربية",
+     "variant": "Tunisian"
+    },
+    {
+     "code": "ar-LY",
+     "name": "Arabic",
+     "native": "العربية",
+     "variant": "Libyan"
+    },
+    {
+     "code": "ar-SD",
+     "name": "Arabic",
+     "native": "العربية",
+     "variant": "Sudanese"
+    },
+    {
+     "code": "ar-YE",
+     "name": "Arabic",
+     "native": "العربية",
+     "variant": "Yemeni"
+    },
+    {
+     "code": "ar-MR",
+     "name": "Arabic",
+     "native": "العربية",
+     "variant": "Mauritanian"
+    }
+   ]
+  },
+  {
+   "id": "id-ms",
+   "bytes": 31307751,
+   "blob": "e62b09365ba24bfeb475a8704dd6c37104669bf6",
+   "langs": [
+    {
+     "code": "id",
+     "name": "Indonesian",
+     "native": "Bahasa Indonesia",
+     "variant": null
+    },
+    {
+     "code": "ms",
+     "name": "Malay",
+     "native": "Bahasa Melayu",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "fr-de",
+   "bytes": 32274593,
+   "blob": "12ade73014b8d33d2b7b12fa23b8e8fd5e9180e0",
+   "langs": [
+    {
+     "code": "fr",
+     "name": "French",
+     "native": "Français",
+     "variant": null
+    },
+    {
+     "code": "de",
+     "name": "German",
+     "native": "Deutsch",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "zh",
+   "bytes": 37248441,
+   "blob": "ba43ae0609a817720c61a403bf7f7dd3039740b4",
+   "langs": [
+    {
+     "code": "zh-Hans",
+     "name": "Chinese",
+     "native": "中文",
+     "variant": "Simplified"
+    },
+    {
+     "code": "zh-Hant",
+     "name": "Chinese",
+     "native": "中文",
+     "variant": "Traditional"
+    }
+   ]
+  },
+  {
+   "id": "tr-az",
+   "bytes": 31313514,
+   "blob": "1aaa2c366bd33dc6d269f126d5704a2b4aecc2c7",
+   "langs": [
+    {
+     "code": "tr",
+     "name": "Turkish",
+     "native": "Türkçe",
+     "variant": null
+    },
+    {
+     "code": "az",
+     "name": "Azerbaijani",
+     "native": "Azərbaycan dili",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "hi-mr-ur",
+   "bytes": 31845599,
+   "blob": "27176a4e7ca0cb5f1b4fe709a5c60c257c372aeb",
+   "langs": [
+    {
+     "code": "hi",
+     "name": "Hindi",
+     "native": "हिन्दी",
+     "variant": null
+    },
+    {
+     "code": "hi-Deva",
+     "name": "Hindi",
+     "native": "हिन्दी",
+     "variant": "Devanagari only"
+    },
+    {
+     "code": "mr",
+     "name": "Marathi",
+     "native": "मराठी",
+     "variant": null
+    },
+    {
+     "code": "mr-Deva",
+     "name": "Marathi",
+     "native": "मराठी",
+     "variant": "Devanagari only"
+    },
+    {
+     "code": "ur",
+     "name": "Urdu",
+     "native": "اردو",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "pl-cs-sk",
+   "bytes": 31813790,
+   "blob": "793fdfaa21522e330f0e2d62b8bd8154be4d40df",
+   "langs": [
+    {
+     "code": "pl",
+     "name": "Polish",
+     "native": "Polski",
+     "variant": null
+    },
+    {
+     "code": "cs",
+     "name": "Czech",
+     "native": "Čeština",
+     "variant": null
+    },
+    {
+     "code": "sk",
+     "name": "Slovak",
+     "native": "Slovenčina",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "bg-sr-hr-bs-sl-mk",
+   "bytes": 36792926,
+   "blob": "b9ac452fb4267758da0232cb4420d6fa2fa7e804",
+   "langs": [
+    {
+     "code": "bg",
+     "name": "Bulgarian",
+     "native": "Български",
+     "variant": null
+    },
+    {
+     "code": "sr",
+     "name": "Serbian",
+     "native": "Српски",
+     "variant": "Cyrillic"
+    },
+    {
+     "code": "sr_latn",
+     "name": "Serbian",
+     "native": "Српски",
+     "variant": "Latin"
+    },
+    {
+     "code": "hr",
+     "name": "Croatian",
+     "native": "Hrvatski",
+     "variant": null
+    },
+    {
+     "code": "bs",
+     "name": "Bosnian",
+     "native": "Bosanski",
+     "variant": null
+    },
+    {
+     "code": "sl",
+     "name": "Slovenian",
+     "native": "Slovenščina",
+     "variant": null
+    },
+    {
+     "code": "mk",
+     "name": "Macedonian",
+     "native": "Македонски",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "ko",
+   "bytes": 37771646,
+   "blob": "f9bdfb76ffc02fc10a2ae16b1b759f62f5679b08",
+   "langs": [
+    {
+     "code": "ko",
+     "name": "Korean",
+     "native": "한국어",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "vi",
+   "bytes": 36794081,
+   "blob": "eeb9ddeb0ea627bf6e808eb1381d3c5a2d6fd790",
+   "langs": [
+    {
+     "code": "vi",
+     "name": "Vietnamese",
+     "native": "Tiếng Việt",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "nl-sv-no-da-is-af",
+   "bytes": 38278216,
+   "blob": "3899856af968762647f00c6d296a93497e87b93b",
+   "langs": [
+    {
+     "code": "nl",
+     "name": "Dutch",
+     "native": "Nederlands",
+     "variant": null
+    },
+    {
+     "code": "sv",
+     "name": "Swedish",
+     "native": "Svenska",
+     "variant": null
+    },
+    {
+     "code": "no-Bokmål",
+     "name": "Norwegian",
+     "native": "Norsk",
+     "variant": "Bokmål"
+    },
+    {
+     "code": "no-Nynorsk",
+     "name": "Norwegian",
+     "native": "Norsk",
+     "variant": "Nynorsk"
+    },
+    {
+     "code": "da",
+     "name": "Danish",
+     "native": "Dansk",
+     "variant": null
+    },
+    {
+     "code": "is",
+     "name": "Icelandic",
+     "native": "Íslenska",
+     "variant": null
+    },
+    {
+     "code": "af",
+     "name": "Afrikaans",
+     "native": "Afrikaans",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "ja",
+   "bytes": 38764152,
+   "blob": "72c82e4d2acc91d8a00adabec8f50d2e7c1266e4",
+   "langs": [
+    {
+     "code": "ja",
+     "name": "Japanese",
+     "native": "日本語",
+     "variant": null
+    },
+    {
+     "code": "ja-Hira",
+     "name": "Japanese",
+     "native": "日本語",
+     "variant": "Hiragana"
+    },
+    {
+     "code": "ja-Kana",
+     "name": "Japanese",
+     "native": "日本語",
+     "variant": "Katakana"
+    }
+   ]
+  },
+  {
+   "id": "he",
+   "bytes": 37799563,
+   "blob": "31950e1a4d12af7f8964f91aefaf7d0b8449eb45",
+   "langs": [
+    {
+     "code": "he",
+     "name": "Hebrew",
+     "native": "עברית",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "kk-ky",
+   "bytes": 37766871,
+   "blob": "2c7ee4f5d434a94861f4b47bc2fa406a59605ee1",
+   "langs": [
+    {
+     "code": "kk",
+     "name": "Kazakh",
+     "native": "Қазақша",
+     "variant": null
+    },
+    {
+     "code": "ky",
+     "name": "Kyrgyz",
+     "native": "Кыргызча",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "th-lo",
+   "bytes": 36804890,
+   "blob": "63c26a1290c918b402e7cb198f3a9e934bc73ff5",
+   "langs": [
+    {
+     "code": "th",
+     "name": "Thai",
+     "native": "ไทย",
+     "variant": null
+    },
+    {
+     "code": "lo",
+     "name": "Lao",
+     "native": "ລາວ",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "my",
+   "bytes": 35838550,
+   "blob": "43675ed1906ef782fd3e6638925d9512b7a50d9a",
+   "langs": [
+    {
+     "code": "my",
+     "name": "Burmese",
+     "native": "မြန်မာ",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "gu-bn-pa-si-or-as",
+   "bytes": 38290793,
+   "blob": "55dd275c1bdfaf5ed1d01f5681bac8d145a0c1f2",
+   "langs": [
+    {
+     "code": "gu",
+     "name": "Gujarati",
+     "native": "ગુજરાતી",
+     "variant": null
+    },
+    {
+     "code": "bn",
+     "name": "Bengali",
+     "native": "বাংলা",
+     "variant": null
+    },
+    {
+     "code": "pa",
+     "name": "Punjabi",
+     "native": "ਪੰਜਾਬੀ",
+     "variant": null
+    },
+    {
+     "code": "si",
+     "name": "Sinhala",
+     "native": "සිංහල",
+     "variant": null
+    },
+    {
+     "code": "or",
+     "name": "Odia",
+     "native": "ଓଡ଼ିଆ",
+     "variant": null
+    },
+    {
+     "code": "as",
+     "name": "Assamese",
+     "native": "অসমীয়া",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "ta-te-kn-ml",
+   "bytes": 38749394,
+   "blob": "023013fca051f4992c716fc187a42eb3ffd15deb",
+   "langs": [
+    {
+     "code": "ta",
+     "name": "Tamil",
+     "native": "தமிழ்",
+     "variant": null
+    },
+    {
+     "code": "te",
+     "name": "Telugu",
+     "native": "తెలుగు",
+     "variant": null
+    },
+    {
+     "code": "kn",
+     "name": "Kannada",
+     "native": "ಕನ್ನಡ",
+     "variant": null
+    },
+    {
+     "code": "ml",
+     "name": "Malayalam",
+     "native": "മലയാളം",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "hu-fi-et",
+   "bytes": 37774766,
+   "blob": "06470ed242f8447ce4fbd9ff5474ab6a1bc18161",
+   "langs": [
+    {
+     "code": "hu",
+     "name": "Hungarian",
+     "native": "Magyar",
+     "variant": null
+    },
+    {
+     "code": "fi",
+     "name": "Finnish",
+     "native": "Suomi",
+     "variant": null
+    },
+    {
+     "code": "et",
+     "name": "Estonian",
+     "native": "Eesti",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "ro-sq",
+   "bytes": 36809390,
+   "blob": "46092b338d97dc2892daa5025f33ea5ce5cccf6c",
+   "langs": [
+    {
+     "code": "ro",
+     "name": "Romanian",
+     "native": "Română",
+     "variant": null
+    },
+    {
+     "code": "sq",
+     "name": "Albanian",
+     "native": "Shqip",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "el",
+   "bytes": 35845004,
+   "blob": "5818dac493899ecc51719473660717419e3ff072",
+   "langs": [
+    {
+     "code": "el",
+     "name": "Greek",
+     "native": "Ελληνικά",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "ka-hy",
+   "bytes": 36813389,
+   "blob": "912d07579523bce90740b97f6c34507873ecd3dd",
+   "langs": [
+    {
+     "code": "ka",
+     "name": "Georgian",
+     "native": "ქართული",
+     "variant": null
+    },
+    {
+     "code": "hy",
+     "name": "Armenian",
+     "native": "Հայերեն",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "yue",
+   "bytes": 39728127,
+   "blob": "072482a3ba57013df0d1028769ff7af8dfa1e42d",
+   "langs": [
+    {
+     "code": "yue",
+     "name": "Cantonese",
+     "native": "廣東話",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "lt-lv",
+   "bytes": 36807639,
+   "blob": "86b59bf69fd4cba0d93dbf651f8c6f20320f57d8",
+   "langs": [
+    {
+     "code": "lt",
+     "name": "Lithuanian",
+     "native": "Lietuvių",
+     "variant": null
+    },
+    {
+     "code": "lv",
+     "name": "Latvian",
+     "native": "Latviešu",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "ku",
+   "bytes": 36787172,
+   "blob": "de6b8d4792a4e1aaaba0ccf8cc228ff0fa72f65a",
+   "langs": [
+    {
+     "code": "ku-Kurmanji",
+     "name": "Kurdish",
+     "native": "Kurdî",
+     "variant": "Kurmanji"
+    },
+    {
+     "code": "ku-Sorani",
+     "name": "Kurdish",
+     "native": "Kurdî",
+     "variant": "Sorani"
+    }
+   ]
+  },
+  {
+   "id": "tt-ba",
+   "bytes": 37754690,
+   "blob": "a1416247f9cfb009222f5ae4fe6ee2463b132fdb",
+   "langs": [
+    {
+     "code": "tt",
+     "name": "Tatar",
+     "native": "Татарча",
+     "variant": null
+    },
+    {
+     "code": "ba",
+     "name": "Bashkir",
+     "native": "Башҡортса",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "mn",
+   "bytes": 36715471,
+   "blob": "a41a44c3da359041fa0ba9e0a9220cd4bd11a799",
+   "langs": [
+    {
+     "code": "mn",
+     "name": "Mongolian",
+     "native": "Монгол",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "tg",
+   "bytes": 36742404,
+   "blob": "4890e8659d226ac50c34392eb592f522c1387aa7",
+   "langs": [
+    {
+     "code": "tg",
+     "name": "Tajik",
+     "native": "Тоҷикӣ",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "tk",
+   "bytes": 36778359,
+   "blob": "4747052681da3087fc354083ac8924fad98e2e24",
+   "langs": [
+    {
+     "code": "tk",
+     "name": "Turkmen",
+     "native": "Türkmençe",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "am",
+   "bytes": 36730123,
+   "blob": "16a7dd25be899759c681947841406842d7687f32",
+   "langs": [
+    {
+     "code": "am",
+     "name": "Amharic",
+     "native": "አማርኛ",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "be",
+   "bytes": 36771925,
+   "blob": "4511fad2161cfce94c09f848f9a7ce9930f0c2af",
+   "langs": [
+    {
+     "code": "be",
+     "name": "Belarusian",
+     "native": "Беларуская",
+     "variant": null
+    }
+   ]
+  },
+  {
+   "id": "bn",
+   "bytes": 35834382,
+   "blob": "ee34ebaeaf5d2688142e9a1fb9daab21744f19a0",
+   "langs": [
+    {
+     "code": "bn",
+     "name": "Bengali",
+     "native": "বাংলা",
+     "variant": null
+    }
+   ]
+  }
+ ]
+}

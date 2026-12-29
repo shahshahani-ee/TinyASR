@@ -1,0 +1,53 @@
+/* A midnight-blue frame, the same by day and night, around one quiet page. Coral is for what starts, runs or is
+   focused; blue and rose are the two sides of a conversation. */
+:root {
+  color-scheme: light dark;
+  --frame: #1b1f4b; /* also in src/title_bar.rs and tauri.conf.json */
+  --on-frame: #f1f1fb;
+  --on-frame-soft: #b7bbe2;
+  --frame-raised: #282d63;
+  --frame-hover: #353b7a;
+  --frame-line: #454c8e;
+  --coral: #ff8a70;
+  --coral-bright: #ffa48f;
+  --on-coral: #340d04;
+  --live: #f4f3ff;
+  --live-bright: #ffffff;
+  --on-live: #1b1f4b;
+
+  --page: #fcfcff;
+  --ink: #1c1e38;
+  --ink-soft: #5b5f82;
+  --line: #d9daea;
+  --hover: #eef0fa;
+  --field: #f3f4fc;
+  --accent: #3b46b8;
+  --you: #3b46b8;
+  --others: #b03553;
+  --danger: #b3261e;
+  --select: #d8dcf8;
+  --shadow: 0 1px 2px rgb(8 9 32 / .3), 0 10px 28px -10px rgb(8 9 32 / .55);
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  --reading: "Sitka Text", "Sitka", Georgia, "Segoe UI", serif;
+  font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #10122a;
+    --ink: #e9eaf8;
+    --ink-soft: #9ea2c9;
+    --line: #2f3363;
+    --hover: #1b1e40;
+    --field: #171a38;
+    --accent: #9aa8ff;
+    --you: #9aa8ff;
+    --others: #ff9db0;
+    --danger: #ff8d80;
+    --select: #343c86;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+button { font: inherit; color: inherit; }

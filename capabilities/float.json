@@ -1,0 +1,6 @@
+{
+  "identifier": "float",
+  "description": "The floating window listens to events and can be moved by dragging it",
+  "windows": ["float"],
+  "permissions": ["core:event:default", "core:window:allow-start-dragging"]
+}
