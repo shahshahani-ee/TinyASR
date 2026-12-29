@@ -235,7 +235,6 @@ fun NoteScreen(model: NoteModel, onBack: () -> Unit, onWriteAgain: () -> Unit, o
     val recording by model.recording.collectAsStateWithLifecycle()
     val draft = model.draft
     val context = LocalContext.current
-    SystemBars(frameAbove = false, frameBelow = true)
     BackHandler(draft != null, model::finishEditing)
     LifecycleStartEffect(model) {
         model.checkReminders()
@@ -273,16 +272,18 @@ fun NoteScreen(model: NoteModel, onBack: () -> Unit, onWriteAgain: () -> Unit, o
             }
         }
         if (draft != null) {
-            BasicTextField(
-                value = draft,
-                onValueChange = model::edit,
-                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = Gutter, vertical = 12.dp),
-                textStyle = Transcript.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            )
+            Page(Modifier.weight(1f).navigationBarsPadding().padding(bottom = PaneMargin)) {
+                BasicTextField(
+                    value = draft,
+                    onValueChange = model::edit,
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Gutter),
+                    textStyle = Transcript.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                )
+            }
         } else {
-            Transcript(shown, playback, writing, model, onRemoved, Modifier.weight(1f))
+            Page(Modifier.weight(1f)) { Transcript(shown, playback, writing, model, onRemoved, Modifier.fillMaxSize()) }
             Dock { PlayerControls(playback, note.durationMs, model.player, enabled = recording == null) }
         }
     }
@@ -314,7 +315,7 @@ private fun Transcript(content: NoteContent, playback: Playback, writing: Writin
         there = true
     }
     val now = if (playback.started) (playback.positionMs / 10).toInt() else null
-    LazyColumn(modifier.fillMaxWidth(), list, contentPadding = PaddingValues(start = Gutter, end = Gutter, bottom = 24.dp)) {
+    LazyColumn(modifier.fillMaxWidth(), list, contentPadding = PaddingValues(start = Gutter, end = Gutter, top = Gutter, bottom = 24.dp)) {
         item(key = "head") { Head(content.note, model) }
         item(key = "state") { State(content.note, writing, model::writeDown) }
         if (todos.isNotEmpty()) item(key = "todos") { Todos(todos, model.remindersVisible, actions) }
@@ -438,7 +439,7 @@ private val AROUND = 96.dp
 
 @Composable
 private fun PlayerControls(playback: Playback, durationMs: Long, player: Player, enabled: Boolean) {
-    if (playback.broken) return Text(stringResource(R.string.cannot_play), color = Frame.SoftText)
+    if (playback.broken) return Text(stringResource(R.string.cannot_play), color = MaterialTheme.colorScheme.onSurfaceVariant)
     // while dragging, the position follows the finger and not the player
     var dragged by remember { mutableStateOf<Float?>(null) }
     val length = durationMs.coerceAtLeast(1).toFloat()
@@ -464,12 +465,12 @@ private fun PlayerControls(playback: Playback, durationMs: Long, player: Player,
                     dragged = null
                 },
                 valueRange = 0f..length,
-                colors = SliderDefaults.colors(thumbColor = Frame.Coral, activeTrackColor = Frame.Coral, inactiveTrackColor = Frame.Line),
+                colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary, inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant),
             )
             Row {
-                Text(duration(position.toLong()), color = Frame.SoftText, style = digits)
+                Text(duration(position.toLong()), color = MaterialTheme.colorScheme.onSurfaceVariant, style = digits)
                 Spacer(Modifier.weight(1f))
-                Text(duration(durationMs), color = Frame.SoftText, style = digits)
+                Text(duration(durationMs), color = MaterialTheme.colorScheme.onSurfaceVariant, style = digits)
             }
         }
         val speed = if (playback.speed % 1 == 0f) playback.speed.toInt().toString() else playback.speed.toString()
@@ -477,7 +478,7 @@ private fun PlayerControls(playback: Playback, durationMs: Long, player: Player,
         TextButton(
             player::nextSpeed,
             Modifier.padding(start = 8.dp).size(width = 56.dp, height = 48.dp).semantics { contentDescription = description },
-            colors = ButtonDefaults.textButtonColors(contentColor = Frame.Text),
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
             contentPadding = PaddingValues(0.dp),
         ) { Text("$speed×") }
     }

@@ -2,7 +2,6 @@ package app.tinyasr.notes.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,11 +54,10 @@ import app.tinyasr.notes.record.Recorder
 import app.tinyasr.notes.record.Recording
 import kotlinx.coroutines.delay
 
-/** The frame opened up: only what is being said, and what to do with it. */
+/** Only what is being said, and what to do with it. */
 @Composable
 fun RecordingScreen(recording: Recording?, recorder: Recorder, onLeave: () -> Unit) {
     var asking by rememberSaveable { mutableStateOf(false) }
-    SystemBars(frameAbove = true, frameBelow = true)
     KeepScreenOn(recording?.phase == Phase.RECORDING)
     BackHandler(onBack = onLeave)
     LaunchedEffect(recording == null) {
@@ -67,9 +65,9 @@ fun RecordingScreen(recording: Recording?, recorder: Recorder, onLeave: () -> Un
         delay(NO_RECORDING_MS)
         if (recording == null) onLeave()
     }
-    Column(Modifier.fillMaxSize().background(Frame.Ground).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Header(recording, onLeave)
-        Live(recording, Modifier.weight(1f))
+        Page(Modifier.weight(1f)) { Live(recording, Modifier.fillMaxSize()) }
         Notice(recording)
         Wave(recording?.levels.orEmpty(), running = recording?.phase == Phase.RECORDING)
         Controls(recording, recorder, onDiscard = { asking = true })
@@ -98,11 +96,11 @@ internal fun KeepScreenOn(on: Boolean) {
 @Composable
 private fun Header(recording: Recording?, onLeave: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onLeave) { Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.hide_recording), tint = Frame.Text) }
+        IconButton(onLeave) { Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.hide_recording), tint = MaterialTheme.colorScheme.onSurface) }
         Column(Modifier.weight(1f).padding(start = 4.dp)) {
             Text(
                 duration(recording?.elapsedMs ?: 0),
-                color = Frame.Text,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = EVEN_DIGITS),
             )
             val state =
@@ -111,7 +109,7 @@ private fun Header(recording: Recording?, onLeave: () -> Unit) {
                     Phase.FINISHING -> stringResource(R.string.recording_finishing)
                     else -> recording?.language?.fullName.orEmpty()
                 }
-            Text(state, color = Frame.SoftText, style = MaterialTheme.typography.bodyMedium)
+            Text(state, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -126,7 +124,7 @@ private fun Live(recording: Recording?, modifier: Modifier) {
             if (recording?.phase == Phase.RECORDING && !recording.wordsLater) {
                 // only once sound arrives: what is said before is lost
                 val hint = if (recording.elapsedMs > 0) R.string.speak_now else R.string.opening_microphone
-                Text(stringResource(hint), color = Frame.SoftText, style = LiveTranscript)
+                Text(stringResource(hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = LiveTranscript)
             }
         }
         return
@@ -139,17 +137,18 @@ private fun Live(recording: Recording?, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom),
     ) {
         itemsIndexed(pieces.asReversed(), key = { i, _ -> pieces.size - i }) { i, piece ->
-            Text(liveText(piece, if (i == 0) open else emptyList()), Modifier.fillMaxWidth(), color = Frame.Text, style = LiveTranscript)
+            Text(liveText(piece, if (i == 0) open else emptyList()), Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface, style = LiveTranscript)
         }
     }
 }
 
+@Composable
 internal fun liveText(settled: List<Word>, open: List<Word>) =
     buildAnnotatedString {
         val sure = Words.text(settled)
         append(sure)
         // written out together, so that the space between them is right
-        withStyle(SpanStyle(color = Frame.SoftText)) { append(Words.text(settled + open).drop(sure.length)) }
+        withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) { append(Words.text(settled + open).drop(sure.length)) }
     }
 
 /** Cuts running text at ends of sentences into pieces small enough to be laid out many times. Never empty. */
@@ -180,13 +179,14 @@ private fun Notice(recording: Recording?) {
             recording.wordsLater -> R.string.words_later
             else -> return
         }
-    Text(stringResource(text), Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), Frame.Coral, style = MaterialTheme.typography.bodyMedium)
+    Text(stringResource(text), Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable
 internal fun Wave(levels: List<Float>, running: Boolean) {
-    val color = if (running) Frame.Coral else Frame.Line
-    Canvas(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 24.dp)) {
+    val silent = MaterialTheme.colorScheme.outlineVariant
+    val color = if (running) MaterialTheme.colorScheme.primary else silent
+    Canvas(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 24.dp, vertical = 4.dp)) {
         val step = 6.dp.toPx()
         val bar = 3.dp.toPx()
         val count = (size.width / step).toInt()
@@ -195,7 +195,7 @@ internal fun Wave(levels: List<Float>, running: Boolean) {
             val level = levels.getOrElse(levels.size - count + i) { 0f }
             val height = bar + (size.height - bar) * level * level
             drawRoundRect(
-                color = if (level == 0f) Frame.Line else color,
+                color = if (level == 0f) silent else color,
                 topLeft = Offset(size.width - (count - i) * step, (size.height - height) / 2),
                 size = Size(bar, height),
                 cornerRadius = CornerRadius(bar / 2),

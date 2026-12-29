@@ -22,8 +22,8 @@ android {
         applicationId = "app.tinyasr.notes"
         minSdk = oldestAndroid
         targetSdk = 37
-        versionCode = 13
-        versionName = "0.6.2"
+        versionCode = 14
+        versionName = "0.7.0"
         // Libraries bring code for 32-bit phones too, which would let the app be installed where it can't run.
         ndk { abiFilters += nativeTargets.keys }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -153,6 +153,8 @@ dependencies {
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.service)
     implementation(libs.navigation.compose)
+    // glass that things scroll behind
+    implementation(libs.haze.blur)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)

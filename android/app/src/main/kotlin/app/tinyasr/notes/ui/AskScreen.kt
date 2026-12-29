@@ -1,6 +1,5 @@
 package app.tinyasr.notes.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -149,7 +147,6 @@ class AskModel(private val asker: Asker, question: String) : ViewModel() {
 fun AskScreen(model: AskModel, onOpen: (Line) -> Unit, onSetup: () -> Unit, onBack: () -> Unit) {
     val exchanges by model.exchanges.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
-    SystemBars(frameAbove = false, frameBelow = true)
     // the newest question goes to the top, with room for its answer below
     var shown by rememberSaveable { mutableIntStateOf(-1) }
     var height by remember { mutableIntStateOf(0) }
@@ -164,12 +161,14 @@ fun AskScreen(model: AskModel, onOpen: (Line) -> Unit, onSetup: () -> Unit, onBa
     Column(Modifier.fillMaxSize().imePadding()) {
         TopRow(onBack) { IconButton(onSetup) { Icon(Icons.Default.Settings, stringResource(R.string.ask_settings)) } }
         if (exchanges.isEmpty()) {
-            Examples(model::write, Modifier.weight(1f))
+            Page(Modifier.weight(1f)) { Examples(model::write, Modifier.fillMaxSize()) }
         } else {
-            LazyColumn(Modifier.weight(1f).onSizeChanged { height = it.height }, list, contentPadding = PaddingValues(start = Gutter, end = Gutter, bottom = BELOW), verticalArrangement = Arrangement.spacedBy(32.dp)) {
-                items(exchanges, key = { it.id }) { exchange ->
-                    val room = with(LocalDensity.current) { height.toDp() } - BELOW
-                    ExchangeItem(exchange, model, onOpen, onSetup, if (exchange == exchanges.last()) Modifier.heightIn(min = room.coerceAtLeast(0.dp)) else Modifier)
+            Page(Modifier.weight(1f)) {
+                LazyColumn(Modifier.fillMaxSize().onSizeChanged { height = it.height }, list, contentPadding = PaddingValues(start = Gutter, end = Gutter, top = ABOVE, bottom = BELOW), verticalArrangement = Arrangement.spacedBy(32.dp)) {
+                    items(exchanges, key = { it.id }) { exchange ->
+                        val room = with(LocalDensity.current) { height.toDp() } - ABOVE - BELOW
+                        ExchangeItem(exchange, model, onOpen, onSetup, if (exchange == exchanges.last()) Modifier.heightIn(min = room.coerceAtLeast(0.dp)) else Modifier)
+                    }
                 }
             }
         }
@@ -177,11 +176,12 @@ fun AskScreen(model: AskModel, onOpen: (Line) -> Unit, onSetup: () -> Unit, onBa
     }
 }
 
+private val ABOVE = 20.dp
 private val BELOW = 24.dp
 
 @Composable
 private fun Examples(onChoose: (String) -> Unit, modifier: Modifier) {
-    LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = Gutter)) {
+    LazyColumn(modifier, contentPadding = PaddingValues(Gutter)) {
         item {
             Text(stringResource(R.string.ask_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall)
             Text(
@@ -264,7 +264,7 @@ private const val LONGEST_NAME = 60
 private fun Source(line: Line, onOpen: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
-    Surface(onOpen, Modifier.fillMaxWidth().padding(bottom = 8.dp), shape = MaterialTheme.shapes.large, color = colors.surfaceContainer) {
+    Surface(onOpen, Modifier.fillMaxWidth().padding(bottom = 8.dp), shape = MaterialTheme.shapes.large, color = colors.secondaryContainer.copy(alpha = ON_PAGE)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(line.text, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content))
             Text(
@@ -291,13 +291,13 @@ private fun QuestionField(question: String, onChange: (String) -> Unit, onAsk: (
             onValueChange = onChange,
             modifier = Modifier.weight(1f),
             maxLines = 5,
-            textStyle = style.copy(color = Frame.Text),
-            cursorBrush = SolidColor(Frame.Coral),
+            textStyle = style.copy(color = MaterialTheme.colorScheme.onSurface),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
             keyboardActions = KeyboardActions(onSend = { send() }),
             decorationBox = { field ->
-                Box(Modifier.background(Frame.Raised, RoundedCornerShape(28.dp)).heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 16.dp), Alignment.CenterStart) {
-                    if (question.isEmpty()) Text(stringResource(R.string.ask_hint), color = Frame.SoftText, style = style)
+                Box(Modifier.glass(PageShape).heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 16.dp), Alignment.CenterStart) {
+                    if (question.isEmpty()) Text(stringResource(R.string.ask_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = style)
                     field()
                 }
             },

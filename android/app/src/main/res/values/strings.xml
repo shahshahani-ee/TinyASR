@@ -4,6 +4,7 @@
     <!-- list -->
     <string name="notes">Notes</string>
     <string name="search_notes">Search notes</string>
+    <string name="close_search">Close search</string>
     <string name="clear_search">Clear search</string>
     <string name="empty_title">Say what\'s on your mind</string>
     <string name="empty_text">Tap + and speak – your notes are written down and kept here. That happens on this phone – your voice is never sent anywhere.</string>

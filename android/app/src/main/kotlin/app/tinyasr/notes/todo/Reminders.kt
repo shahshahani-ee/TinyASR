@@ -75,7 +75,7 @@ class Reminders(private val context: Context, private val todos: TodoDao) {
         val notification: Notification =
             NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_reminder)
-                .setColor(context.getColor(R.color.coral))
+                .setColor(context.getColor(R.color.accent))
                 .setContentTitle(todo.text)
                 .setStyle(NotificationCompat.BigTextStyle().setBigContentTitle(todo.text))
                 .setWhen(todo.remindAt!!)

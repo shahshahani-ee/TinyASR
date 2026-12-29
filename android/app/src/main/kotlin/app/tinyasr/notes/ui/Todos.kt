@@ -87,7 +87,7 @@ fun Todos(todos: List<Todo>, visible: Boolean, actions: TodoActions, modifier: M
 
 @Composable
 private fun Group(title: String, onRemove: (() -> Unit)?, content: @Composable () -> Unit) {
-    Surface(Modifier.fillMaxWidth().padding(bottom = 16.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(Modifier.fillMaxWidth().padding(bottom = 16.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = ON_PAGE)) {
         Column(Modifier.padding(bottom = 8.dp)) {
             InDirectionOf(title) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {

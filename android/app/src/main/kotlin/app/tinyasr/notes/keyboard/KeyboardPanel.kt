@@ -1,6 +1,5 @@
 package app.tinyasr.notes.keyboard
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,9 +51,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tinyasr.notes.Container
 import app.tinyasr.notes.R
 import app.tinyasr.notes.language.Language
-import app.tinyasr.notes.ui.Frame
+import app.tinyasr.notes.ui.Glow
+import app.tinyasr.notes.ui.LocalGlass
 import app.tinyasr.notes.ui.RoundButton
 import app.tinyasr.notes.ui.Wave
+import app.tinyasr.notes.ui.glass
+import app.tinyasr.notes.ui.glassEdge
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -95,52 +97,55 @@ fun KeyboardPanel(container: Container, target: Target, allowed: Boolean, keys: 
         if (dictating != null) choosing = false
         onDispose { view.keepScreenOn = false }
     }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-            .background(Frame.Ground)
-            .navigationBarsPadding()
-            .padding(top = 8.dp, bottom = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(Modifier.fillMaxWidth().height(48.dp), Alignment.Center) {
-            when {
-                needsSetup ->
-                    TextButton(keys::setUp, colors = ButtonDefaults.textButtonColors(contentColor = Frame.Coral)) { Text(stringResource(R.string.keyboard_set_up)) }
-                choosing && dictating == null ->
-                    LanguageChoice(container.languages.catalog.languages.filter(languages::installed), language) {
-                        container.keyboardLanguage.choose(it)
-                        choosing = false
-                    }
-                else ->
-                    TextButton({ choosing = true }, enabled = dictating == null, colors = ButtonDefaults.textButtonColors(contentColor = Frame.SoftText, disabledContentColor = Frame.SoftText)) {
-                        Text(language.fullName)
-                        if (dictating == null) Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.keyboard_change_language))
-                    }
+    Glow(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)), fadeBelow = true) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(top = 8.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth().height(48.dp), Alignment.Center) {
+                when {
+                    needsSetup ->
+                        TextButton(keys::setUp, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary)) { Text(stringResource(R.string.keyboard_set_up)) }
+                    choosing && dictating == null ->
+                        LanguageChoice(container.languages.catalog.languages.filter(languages::installed), language) {
+                            container.keyboardLanguage.choose(it)
+                            choosing = false
+                        }
+                    else ->
+                        TextButton(
+                            { choosing = true },
+                            enabled = dictating == null,
+                            colors =
+                                MaterialTheme.colorScheme.onSurfaceVariant.let { text ->
+                                    val pane = LocalGlass.current.pane
+                                    ButtonDefaults.textButtonColors(containerColor = pane, contentColor = text, disabledContainerColor = pane, disabledContentColor = text)
+                                },
+                            border = glassEdge(),
+                        ) {
+                            Text(language.fullName)
+                            if (dictating == null) Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.keyboard_change_language))
+                        }
+                }
             }
+            val hint =
+                when {
+                    target.secret -> R.string.keyboard_secret
+                    needsSetup -> R.string.keyboard_not_ready
+                    recording != null -> R.string.keyboard_recording
+                    dictating?.finishing == true -> R.string.keyboard_finishing
+                    dictating?.silenced == true -> R.string.silenced
+                    dictating?.hearing == true -> null
+                    dictating != null -> R.string.opening_microphone
+                    problem == DictationProblem.NO_MICROPHONE -> R.string.no_microphone
+                    problem == DictationProblem.FAILED -> R.string.keyboard_failed
+                    else -> R.string.keyboard_hint
+                }
+            Box(Modifier.fillMaxWidth().height(56.dp), Alignment.Center) {
+                if (hint == null) {
+                    Wave(dictating?.levels.orEmpty(), running = true)
+                } else {
+                    Text(stringResource(hint), Modifier.padding(horizontal = 24.dp), MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 3, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            KeyRow(dictating != null, dictating?.finishing != true && (ready || dictating != null), target.action, keys)
         }
-        val hint =
-            when {
-                target.secret -> R.string.keyboard_secret
-                needsSetup -> R.string.keyboard_not_ready
-                recording != null -> R.string.keyboard_recording
-                dictating?.finishing == true -> R.string.keyboard_finishing
-                dictating?.silenced == true -> R.string.silenced
-                dictating?.hearing == true -> null
-                dictating != null -> R.string.opening_microphone
-                problem == DictationProblem.NO_MICROPHONE -> R.string.no_microphone
-                problem == DictationProblem.FAILED -> R.string.keyboard_failed
-                else -> R.string.keyboard_hint
-            }
-        Box(Modifier.fillMaxWidth().height(56.dp), Alignment.Center) {
-            if (hint == null) {
-                Wave(dictating?.levels.orEmpty(), running = true)
-            } else {
-                Text(stringResource(hint), Modifier.padding(horizontal = 24.dp), Frame.SoftText, textAlign = TextAlign.Center, maxLines = 3, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        KeyRow(dictating != null, dictating?.finishing != true && (ready || dictating != null), target.action, keys)
     }
 }
 
@@ -172,8 +177,7 @@ private fun DeleteKey(onDelete: () -> Unit) {
     Box(
         Modifier
             .size(KEY)
-            .clip(CircleShape)
-            .background(Frame.Raised)
+            .glass(CircleShape)
             .semantics {
                 role = Role.Button
                 contentDescription = description
@@ -202,7 +206,7 @@ private fun DeleteKey(onDelete: () -> Unit) {
             },
         Alignment.Center,
     ) {
-        Icon(painterResource(R.drawable.ic_delete_back), null, Modifier.size(KEY * 0.45f), Frame.Text)
+        Icon(painterResource(R.drawable.ic_delete_back), null, Modifier.size(KEY * 0.45f), MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -216,9 +220,9 @@ private fun LanguageChoice(all: List<Language>, chosen: Language?, onChoose: (La
                 label = { Text(it.fullName) },
                 colors =
                     FilterChipDefaults.filterChipColors(
-                        labelColor = Frame.Text,
-                        selectedContainerColor = Frame.Text,
-                        selectedLabelColor = Frame.Ground,
+                        labelColor = MaterialTheme.colorScheme.onSurface,
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
                     ),
             )
         }

@@ -105,8 +105,8 @@ class VoiceKeyboard :
         }
         // from Android 15 on the keyboard reaches behind the bar by itself
         @Suppress("DEPRECATION")
-        window.navigationBarColor = getColor(R.color.frame)
-        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = false
+        window.navigationBarColor = getColor(R.color.ground)
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = resources.getBoolean(R.bool.day)
         return ComposeView(this).apply {
             setContent { NotesTheme { KeyboardPanel(container, target, allowed, keys) } }
         }

@@ -173,24 +173,25 @@ class AskSetupModel(private val asker: Asker, private val settings: AskSettings)
 fun AskSetupScreen(model: AskSetupModel, onDone: () -> Unit, onOff: () -> Unit, onBack: () -> Unit) {
     val setup by model.setup.collectAsStateWithLifecycle()
     LaunchedEffect(model.done) { if (model.done) onDone() }
-    SystemBars(frameAbove = false, frameBelow = false)
     Column(Modifier.fillMaxSize().imePadding()) {
         TopRow(onBack)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = Gutter)) {
-            Text(stringResource(R.string.ask_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall)
-            Text(
-                stringResource(R.string.ask_setup_about),
-                Modifier.padding(top = 8.dp, bottom = 16.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Providers(model.provider, model::choose)
-            Column(Modifier.padding(top = 16.dp), Arrangement.spacedBy(12.dp)) {
-                if (model.provider == AiProvider.OPENAI_COMPATIBLE) AddressField(model)
-                KeyField(model, setup?.keyEnd)
-                ModelField(model)
-                WhatIsSent(model)
-                Finish(model, on = setup != null, onOff)
+        Page(Modifier.weight(1f).navigationBarsPadding().padding(bottom = PaneMargin)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(Gutter)) {
+                Text(stringResource(R.string.ask_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall)
+                Text(
+                    stringResource(R.string.ask_setup_about),
+                    Modifier.padding(top = 8.dp, bottom = 16.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Providers(model.provider, model::choose)
+                Column(Modifier.padding(top = 16.dp), Arrangement.spacedBy(12.dp)) {
+                    if (model.provider == AiProvider.OPENAI_COMPATIBLE) AddressField(model)
+                    KeyField(model, setup?.keyEnd)
+                    ModelField(model)
+                    WhatIsSent(model)
+                    Finish(model, on = setup != null, onOff)
+                }
             }
         }
     }
@@ -288,7 +289,7 @@ private fun Finish(model: AskSetupModel, on: Boolean, onOff: () -> Unit) =
             model::turnOn,
             Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 56.dp),
             enabled = !model.busy && model.hasKey && model.model.isNotBlank(),
-            colors = ButtonDefaults.buttonColors(containerColor = Frame.Coral, contentColor = Frame.OnCoral),
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
         ) {
             Text(stringResource(if (model.busy) R.string.ask_checking else if (on) R.string.ask_save else R.string.ask_turn_on), style = MaterialTheme.typography.titleSmall)
         }

@@ -1,6 +1,5 @@
 package app.tinyasr.notes.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -27,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.Painter
@@ -38,15 +35,13 @@ import app.tinyasr.notes.R
 
 val Gutter = 20.dp
 
-/** The part of the frame below the page, with the controls. */
+/** The pane below the page, with the controls. */
 @Composable
 fun Dock(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), color = Frame.Ground, contentColor = Frame.Text) {
-        Box(Modifier.navigationBarsPadding().padding(horizontal = Gutter, vertical = 16.dp), content = content)
-    }
+    Box(modifier.fillMaxWidth().navigationBarsPadding().padding(PaneMargin).glass(PageShape).padding(16.dp), content = content)
 }
 
-/** A round control of the frame; the one in coral is what the screen is for. */
+/** A round control of glass; the filled one is what the screen is for. */
 @Composable
 fun RoundButton(
     icon: Painter,
@@ -57,13 +52,15 @@ fun RoundButton(
     main: Boolean = false,
     enabled: Boolean = true,
 ) {
+    val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
         modifier = modifier.size(size).alpha(if (enabled) 1f else 0.4f),
         enabled = enabled,
         shape = CircleShape,
-        color = if (main) Frame.Coral else Frame.Raised,
-        contentColor = if (main) Frame.OnCoral else Frame.Text,
+        color = if (main) colors.primary else LocalGlass.current.pane,
+        contentColor = if (main) colors.onPrimary else colors.onSurface,
+        border = if (main) null else glassEdge(),
     ) {
         Box(contentAlignment = Alignment.Center) { Icon(icon, description, Modifier.size(size * 0.45f)) }
     }
@@ -90,7 +87,7 @@ fun SearchField(query: String, onChange: (String) -> Unit, hint: String, modifie
         cursorBrush = SolidColor(colors.primary),
         decorationBox = { field ->
             Row(
-                Modifier.clip(CircleShape).background(colors.surfaceContainer).heightIn(min = 48.dp).padding(start = 16.dp),
+                Modifier.glass(CircleShape).heightIn(min = 48.dp).padding(start = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Default.Search, null, tint = colors.onSurfaceVariant)

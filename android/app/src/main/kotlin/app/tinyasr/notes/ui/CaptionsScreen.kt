@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -107,7 +106,6 @@ fun CaptionsScreen(model: CaptionsModel, onLanguages: () -> Unit, onDenied: () -
     val language = captionsLanguage(model.container)
     val ready = language?.takeIf(languages::installed)
     val activity = LocalActivity.current
-    SystemBars(frameAbove = true, frameBelow = true)
     KeepScreenOn(state != null)
     LifecycleStartEffect(ready) {
         if (ready != null) model.appear(ready)
@@ -118,18 +116,18 @@ fun CaptionsScreen(model: CaptionsModel, onLanguages: () -> Unit, onDenied: () -
     // the permission may have been for one time only
     val resume = rememberMicrophone(notifications = false, onAllowed = { if (ready != null) model.resume(ready) }, onDenied = onDenied)
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Frame.Ground).safeDrawingPadding()) {
+    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
         val wide = maxWidth > maxHeight
         val controls = @Composable { if (ready != null) Controls(model, state, resume, wide) }
         Row {
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 Header(language, onLanguages, onBack)
                 if (ready == null) {
-                    Box(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp)) {
-                        FirstLanguage(languages.copy(selected = language), { model.container.languages.download(it) }, onLanguages, R.string.captions_first_language)
+                    Page(Modifier.weight(1f)) {
+                        Box(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) { FirstLanguage(languages.copy(selected = language), { model.container.languages.download(it) }, onLanguages, R.string.captions_first_language) }
                     }
                 } else {
-                    Words(model, state, Modifier.weight(1f))
+                    Page(Modifier.weight(1f)) { Words(model, state, Modifier.fillMaxSize()) }
                     Notice(model, state)
                 }
                 if (!wide) controls()
@@ -142,18 +140,18 @@ fun CaptionsScreen(model: CaptionsModel, onLanguages: () -> Unit, onDenied: () -
 @Composable
 private fun Header(language: Language?, onLanguages: () -> Unit, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = Frame.Text) }
+        IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = MaterialTheme.colorScheme.onSurface) }
         Text(
             stringResource(R.string.captions),
             Modifier.weight(1f).padding(start = 4.dp),
-            Frame.Text,
+            MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.titleLarge,
         )
         if (language != null) {
             val description = stringResource(R.string.captions_language, language.fullName)
-            TextButton(onLanguages, Modifier.semantics { contentDescription = description }, colors = ButtonDefaults.textButtonColors(contentColor = Frame.Text)) {
+            TextButton(onLanguages, Modifier.semantics { contentDescription = description }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
                 Text(language.name, maxLines = 1)
                 Icon(Icons.Default.KeyboardArrowDown, null)
             }
@@ -179,8 +177,8 @@ private fun Hint(state: Dictating?, problem: Boolean, modifier: Modifier) {
         }
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(12.dp)) {
         // the notice below says what is wrong
-        if (!problem) Text(stringResource(hint), color = Frame.Text, style = LiveTranscript)
-        Text(stringResource(R.string.captions_private), color = Frame.SoftText, style = MaterialTheme.typography.bodyLarge)
+        if (!problem) Text(stringResource(hint), color = MaterialTheme.colorScheme.onSurface, style = LiveTranscript)
+        Text(stringResource(R.string.captions_private), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -214,7 +212,7 @@ private fun Lines(text: CaptionText, style: TextStyle, modifier: Modifier) {
             Button(
                 { scope.launch { list.animateScrollToItem(0) } },
                 Modifier.align(Alignment.BottomCenter).padding(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Frame.Raised, contentColor = Frame.Text),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
             ) {
                 Icon(Icons.Default.KeyboardArrowDown, null)
                 Text(stringResource(R.string.captions_newest), Modifier.padding(start = 8.dp))
@@ -226,7 +224,7 @@ private fun Lines(text: CaptionText, style: TextStyle, modifier: Modifier) {
 private const val NEWEST = "newest"
 
 @Composable
-private fun Line(line: CaptionLine, style: TextStyle) = Text(liveText(line.words, line.open), Modifier.fillMaxWidth(), Frame.Text, style = style)
+private fun Line(line: CaptionLine, style: TextStyle) = Text(liveText(line.words, line.open), Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurface, style = style)
 
 @Composable
 private fun Notice(model: CaptionsModel, state: Dictating?) {
@@ -245,7 +243,7 @@ private fun Notice(model: CaptionsModel, state: Dictating?) {
     Text(
         stringResource(notice),
         Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
-        Frame.Coral,
+        MaterialTheme.colorScheme.primary,
         style = MaterialTheme.typography.bodyLarge,
     )
 }

@@ -1,5 +1,6 @@
 package app.tinyasr.notes.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -7,11 +8,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
@@ -22,24 +24,33 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -97,92 +108,136 @@ fun NotesScreen(
     val languages by model.languages.state.collectAsStateWithLifecycle()
     val recording by model.recording.collectAsStateWithLifecycle()
     val asking by model.asking.collectAsStateWithLifecycle()
-    SystemBars(frameAbove = false, frameBelow = recording != null)
     // no way to write anything down yet: the button leads to getting a language
     val onNew = if (languages.ready) onRecord else onLanguages
+    val some = !notes.isNullOrEmpty()
+    var searching by rememberSaveable { mutableStateOf(false) }
+    // only when asked for, not when the screen comes back
+    var focusing by remember { mutableStateOf(false) }
+    val stopSearching = {
+        searching = false
+        model.query.value = ""
+    }
+    BackHandler(searching, stopSearching)
 
-    Column(Modifier.fillMaxSize().imePadding()) {
-        Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(start = Gutter, end = 12.dp, top = 20.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.notes), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.displaySmall)
-            // two things can't listen at once
-            if (recording == null) {
-                IconButton(onCaptions) { Icon(painterResource(R.drawable.ic_captions), stringResource(R.string.captions), tint = MaterialTheme.colorScheme.primary) }
+    Box(Modifier.fillMaxSize().imePadding()) {
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().statusBarsPadding().padding(start = Gutter, end = 12.dp, top = 20.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.notes), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.displaySmall)
+                if (some) {
+                    IconButton({ onAsk("") }) { Icon(painterResource(R.drawable.ic_ask), stringResource(R.string.ask_title), tint = MaterialTheme.colorScheme.primary) }
+                }
+                languages.selected?.let { LanguageButton(it, onLanguages) }
             }
-            if (!notes.isNullOrEmpty()) {
-                IconButton({ onAsk("") }) { Icon(painterResource(R.drawable.ic_ask), stringResource(R.string.ask_title), tint = MaterialTheme.colorScheme.primary) }
+            if (searching) {
+                val focus = remember { FocusRequester() }
+                LaunchedEffect(Unit) {
+                    if (focusing) focus.requestFocus()
+                    focusing = false
+                }
+                SearchField(query, { model.query.value = it }, stringResource(R.string.search_notes), Modifier.padding(horizontal = PaneMargin).focusRequester(focus))
             }
-            languages.selected?.let { LanguageButton(it, onLanguages) }
-        }
-        val found = notes
-        if (query.isNotEmpty() || !found.isNullOrEmpty()) {
-            SearchField(query, { model.query.value = it }, stringResource(R.string.search_notes), Modifier.padding(horizontal = 16.dp))
-        }
-        if (asking != null && query.isNotBlank()) {
-            TextButton({ onAsk(query.trim()) }, Modifier.padding(horizontal = 12.dp)) {
-                Icon(painterResource(R.drawable.ic_ask), null, Modifier.size(20.dp))
-                Text(stringResource(R.string.ask_this, query.trim()), Modifier.padding(start = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (asking != null && query.isNotBlank()) {
+                TextButton({ onAsk(query.trim()) }, Modifier.padding(horizontal = 12.dp)) {
+                    Icon(painterResource(R.drawable.ic_ask), null, Modifier.size(20.dp))
+                    Text(stringResource(R.string.ask_this, query.trim()), Modifier.padding(start = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
-        }
-        if (!languages.ready) {
-            Surface(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), shape = MaterialTheme.shapes.extraLarge, color = Frame.Ground) {
-                Box(Modifier.padding(horizontal = Gutter, vertical = 16.dp)) {
-                    FirstLanguage(languages, onDownload = { model.languages.download(it) }, onLanguages)
+            val first =
+                @Composable {
+                    if (!languages.ready) {
+                        Box(Modifier.padding(horizontal = PaneMargin, vertical = 12.dp).glass(PageShape).padding(horizontal = Gutter, vertical = 16.dp)) {
+                            FirstLanguage(languages, onDownload = { model.languages.download(it) }, onLanguages)
+                        }
+                    }
+                }
+            val found = notes
+            Box(Modifier.weight(1f).fillMaxWidth().behindGlass()) {
+                when {
+                    found == null -> Unit
+                    found.isEmpty() -> Empty(query, first, Modifier.fillMaxSize())
+                    else -> NoteList(found, query, writing, first, onOpen, Modifier.fillMaxSize())
                 }
             }
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when {
-                found == null -> Unit
-                found.isEmpty() -> Empty(query, Modifier.fillMaxSize())
-                else -> NoteList(found, query, writing, onOpen, Modifier.fillMaxSize())
+        val below = Modifier.align(Alignment.BottomCenter)
+        val going = recording
+        val search =
+            @Composable {
+                if (searching) {
+                    IconButton(stopSearching) { Icon(Icons.Default.Close, stringResource(R.string.close_search)) }
+                } else if (some) {
+                    IconButton({
+                        focusing = true
+                        searching = true
+                    }) { Icon(Icons.Default.Search, stringResource(R.string.search_notes)) }
+                }
             }
-            if (recording == null) NewNoteButton(onNew, Modifier.align(Alignment.BottomEnd))
+        // two things can't listen at once
+        if (going != null) {
+            Bar(below) {
+                search()
+                RecordingGoesOn(going, onRecording, Modifier.weight(1f))
+            }
+        } else {
+            Bar(below) {
+                Box(Modifier.weight(1f), Alignment.Center) { search() }
+                NewNoteButton(onNew)
+                Box(Modifier.weight(1f), Alignment.Center) {
+                    IconButton(onCaptions) { Icon(painterResource(R.drawable.ic_captions), stringResource(R.string.captions)) }
+                }
+            }
         }
-        recording?.let { Dock { RecordingGoesOn(it, onRecording) } }
     }
 }
+
+/** Floats over the notes, with what can be done; a tap beside its buttons must not reach the note below. */
+@Composable
+private fun Bar(modifier: Modifier, content: @Composable RowScope.() -> Unit) =
+    Row(
+        modifier.navigationBarsPadding().padding(PaneMargin).fillMaxWidth().height(BAR_HEIGHT).frosted(CircleShape).pointerInput(Unit) {}.padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
 
 /** Adds a note, which means speaking it. */
 @Composable
-private fun NewNoteButton(onClick: () -> Unit, modifier: Modifier) =
-    FloatingActionButton(
-        onClick,
-        modifier.navigationBarsPadding().padding(Gutter).size(NEW_NOTE_SIZE),
-        shape = MaterialTheme.shapes.extraLarge,
-        containerColor = Frame.Coral,
-        contentColor = Frame.OnCoral,
-    ) {
-        Icon(Icons.Default.Add, stringResource(R.string.new_note), Modifier.size(32.dp))
-    }
+private fun NewNoteButton(onClick: () -> Unit) =
+    FilledIconButton(onClick, Modifier.size(56.dp)) { Icon(Icons.Default.Add, stringResource(R.string.new_note), Modifier.size(28.dp)) }
 
-private val NEW_NOTE_SIZE = 72.dp
+private val BAR_HEIGHT = 72.dp
+
+/** So that everything can be scrolled out from under the bar. */
+@Composable
+private fun belowBar() = PaddingValues(bottom = BAR_HEIGHT + PaneMargin * 2 + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
 
 @Composable
-private fun Empty(query: String, modifier: Modifier) {
-    Column(modifier.fillMaxWidth().padding(horizontal = 36.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-        if (query.isEmpty()) {
-            Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-            Spacer(Modifier.size(12.dp))
+private fun Empty(query: String, first: @Composable () -> Unit, modifier: Modifier) {
+    LazyColumn(modifier, contentPadding = belowBar(), verticalArrangement = Arrangement.Center) {
+        item { first() }
+        item {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 36.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+                if (query.isEmpty()) Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                Text(
+                    if (query.isEmpty()) stringResource(R.string.empty_text) else stringResource(R.string.nothing_found, query),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
-        Text(
-            if (query.isEmpty()) stringResource(R.string.empty_text) else stringResource(R.string.nothing_found, query),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 
 @Composable
-private fun NoteList(notes: List<NoteSummary>, query: String, writing: Map<Long, Writing>, onOpen: (Long) -> Unit, modifier: Modifier) {
+private fun NoteList(notes: List<NoteSummary>, query: String, writing: Map<Long, Writing>, first: @Composable () -> Unit, onOpen: (Long) -> Unit, modifier: Modifier) {
     val context = LocalContext.current
     val days = remember(notes) { notes.groupBy { day(it.createdAt) } }
-    // the last note can be scrolled out from under the button
-    val below = NEW_NOTE_SIZE + Gutter * 2 + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    LazyColumn(modifier, contentPadding = PaddingValues(bottom = below)) {
+    LazyColumn(modifier, contentPadding = belowBar(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item(key = "first") { first() }
         for ((day, ofDay) in days) {
             item(key = day.toString()) { GroupTitle(dayName(context, day), Modifier.animateItem().semantics { heading() }) }
             items(ofDay, key = { it.id }) { note -> NoteRow(note, query, writing[note.id], { onOpen(note.id) }, Modifier.animateItem()) }
@@ -203,7 +258,7 @@ private fun NoteRow(note: NoteSummary, query: String, writing: Writing?, onOpen:
             val whole = if (note.excerpt.startsWith(note.opening.take(50))) rest else "…" + rest.substringAfter(' ', rest)
             whole.replace('\n', ' ').trim()
         }
-    Column(modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = Gutter, vertical = 12.dp)) {
+    Column(modifier.fillMaxWidth().padding(horizontal = PaneMargin).glass(PaneShape).clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Text(
             title,
             Modifier.fillMaxWidth(),
@@ -254,11 +309,11 @@ private fun LanguageButton(language: Language, onClick: () -> Unit) {
 }
 
 @Composable
-private fun RecordingGoesOn(recording: Recording, onOpen: () -> Unit) {
+private fun RecordingGoesOn(recording: Recording, onOpen: () -> Unit, modifier: Modifier) {
     Button(
         onOpen,
-        Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Frame.Coral, contentColor = Frame.OnCoral),
+        modifier.heightIn(min = 56.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
     ) {
         Icon(painterResource(R.drawable.ic_mic), null)
         Text(
@@ -278,7 +333,7 @@ internal fun FirstLanguage(state: LanguagesState, onDownload: (Language) -> Unit
         val problem = (download as? Download.Failed)?.problem
         Text(
             stringResource(problem?.explanation ?: reason),
-            color = Frame.Text,
+            color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
         )
@@ -286,14 +341,14 @@ internal fun FirstLanguage(state: LanguagesState, onDownload: (Language) -> Unit
             if (running && language != null) {
                 val share = (download as? Download.Running)?.share ?: 1f
                 Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-                    LinearProgressIndicator({ share }, Modifier.fillMaxWidth(), color = Frame.Coral, trackColor = Frame.Line, drawStopIndicator = {})
-                    Text(stringResource(R.string.downloading_language, language.name, percent(share)), color = Frame.SoftText)
+                    LinearProgressIndicator({ share }, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.outlineVariant, drawStopIndicator = {})
+                    Text(stringResource(R.string.downloading_language, language.name, percent(share)), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
                 Button(
                     { if (language == null) onLanguages() else onDownload(language) },
                     Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Frame.Coral, contentColor = Frame.OnCoral),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
                 ) {
                     Text(
                         if (language == null) stringResource(R.string.choose_language) else stringResource(R.string.download_language, language.name, language.model.megabytes),
@@ -303,7 +358,7 @@ internal fun FirstLanguage(state: LanguagesState, onDownload: (Language) -> Unit
             }
         }
         if (language != null) {
-            TextButton(onLanguages, colors = ButtonDefaults.textButtonColors(contentColor = Frame.SoftText)) { Text(stringResource(R.string.other_language)) }
+            TextButton(onLanguages, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) { Text(stringResource(R.string.other_language)) }
         }
     }
 }

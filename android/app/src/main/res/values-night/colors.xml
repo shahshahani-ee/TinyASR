@@ -1,0 +1,5 @@
+<resources>
+    <color name="accent">#FF9BDC</color>
+    <color name="ground">#160B22</color>
+    <bool name="day">false</bool>
+</resources>

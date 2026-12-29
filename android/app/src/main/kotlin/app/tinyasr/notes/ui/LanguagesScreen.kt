@@ -5,13 +5,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -74,7 +72,6 @@ fun LanguagesScreen(
     var removing by remember { mutableStateOf<Language?>(null) }
     val found = remember(query) { languages.catalog.languages.filter { it.matches(query) } }
     val (here, others) = found.partition(state::installed)
-    SystemBars(frameAbove = false, frameBelow = false)
 
     Column(Modifier.fillMaxSize().imePadding()) {
         TopRow(onBack)
@@ -92,14 +89,16 @@ fun LanguagesScreen(
             )
         }
         SearchField(query, { query = it }, stringResource(R.string.search_languages), Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 16.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
-            val row = @Composable { language: Language ->
-                LanguageRow(language, state, language == chosen, { onChoose(language) }, { languages.cancel(language) }, { removing = language })
+        Page(Modifier.weight(1f).navigationBarsPadding().padding(bottom = PaneMargin)) {
+            LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
+                val row = @Composable { language: Language ->
+                    LanguageRow(language, state, language == chosen, { onChoose(language) }, { languages.cancel(language) }, { removing = language })
+                }
+                if (onKeyboard != null && query.isBlank()) item(key = "keyboard") { KeyboardRow(onKeyboard) }
+                group(R.string.on_this_phone, here, row)
+                group(R.string.to_download, others, row)
+                if (found.isEmpty()) item { Text(stringResource(R.string.no_language_found, query), Modifier.padding(Gutter)) }
             }
-            if (onKeyboard != null && query.isBlank()) item(key = "keyboard") { KeyboardRow(onKeyboard) }
-            group(R.string.on_this_phone, here, row)
-            group(R.string.to_download, others, row)
-            if (found.isEmpty()) item { Text(stringResource(R.string.no_language_found, query), Modifier.padding(Gutter)) }
         }
     }
     removing?.let { language ->
