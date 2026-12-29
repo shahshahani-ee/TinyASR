@@ -90,9 +90,19 @@ function dragsWindow(node) {
   };
 }
 
+/** The middle button on `node` maximizes the window, and gives a maximized one its normal size back. */
+function middleMaximizes(node) {
+  // without this the page would start to scroll with the mouse
+  node.addEventListener("mousedown", (event) => { if (event.button === 1) event.preventDefault(); });
+  node.addEventListener("auxclick", (event) => {
+    if (event.button === 1 && !event.target.closest("button") && !body.classList.contains("full")) act.windowButton("maximize");
+  });
+}
+
 function startTitleBar() {
   for (const button of ["minimize", "maximize", "close"]) $(`window-${button}`).onclick = () => act.windowButton(button);
   dragsWindow($("top"));
+  middleMaximizes($("top"));
   $("top").ondblclick = (event) => { if (!event.target.closest("button") && !body.classList.contains("full")) act.windowButton("maximize"); };
   $("main-menu").onclick = () => popUp(mainMenu());
 }
@@ -100,6 +110,7 @@ function startTitleBar() {
 function startStage() {
   const stage = $("stage");
   dragsWindow(stage);
+  middleMaximizes(stage);
   // a single click does nothing, on purpose
   stage.ondblclick = (event) => { act.playPause(); };
   addEventListener("wheel", (event) => {
