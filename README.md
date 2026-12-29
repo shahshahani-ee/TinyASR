@@ -41,6 +41,16 @@ cargo run --release                            # run it
 npx @tauri-apps/cli@2 build                    # target\release\tinyasr-desktop.exe and an installer
 ```
 
+## Releases
+
+GitHub tests every change and builds the releases (`.github/workflows/`). For a new version, set it in `tauri.conf.json`,
+`player/tauri.conf.json` and both `Cargo.toml` files, commit, then push a tag with the same number:
+
+```powershell
+git tag v0.2.0
+git push origin main v0.2.0
+```
+
 ## Layout
 
 | | |
