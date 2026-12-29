@@ -24,6 +24,9 @@ import app.tinyasr.notes.record.Recorder
 import app.tinyasr.notes.record.Transcriber
 import app.tinyasr.notes.record.rescueUnfinished
 import app.tinyasr.notes.todo.Reminders
+import app.tinyasr.notes.translate.Translation
+import app.tinyasr.notes.translate.TranslationCatalog
+import app.tinyasr.notes.translate.TranslationTarget
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -45,7 +48,7 @@ class Container(app: Application) {
     val languages =
         Languages(
             catalog = catalog,
-            store = ModelStore(File(app.filesDir, "models"), ModelStore.url(catalog)),
+            store = ModelStore(File(app.filesDir, "models"), ModelStore.url(catalog.commit)),
             preferences = preferences,
             scope = scope,
         )
@@ -58,6 +61,17 @@ class Container(app: Application) {
     val keyboardLanguage = KeyboardLanguage(preferences)
     val dictation = Dictation(scope, openMic = ::PhoneMic)
     val captionSettings = CaptionSettings(preferences)
+
+    /** Into what notes were translated last. */
+    val translationTarget = TranslationTarget(preferences, "translate-to")
+
+    /** Only made when it is needed: it looks for some 250 files. */
+    val translation by lazy {
+        val packs = TranslationCatalog.parse(app.assets.open("translation.json").use { it.reader().readText() })
+        val folder = File(app.filesDir, "translation")
+        val store = ModelStore(folder, ModelStore.url(packs.commit, "tinytranslate"), suffix = ".ttpack")
+        Translation(packs, store, scope) { (from, to), text -> Native.translate(folder.path, from.pack, to.pack, to.code, text) }
+    }
 
     fun newCaptions(paused: Boolean) = Captions(scope, paused, ::PhoneMic)
 

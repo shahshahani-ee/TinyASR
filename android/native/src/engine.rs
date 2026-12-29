@@ -45,7 +45,7 @@ fn unzip(gz: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 /// Half the cores: on phones the other half are the slow ones.
-fn threads() -> usize {
+pub fn threads() -> usize {
     let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
     (cores / 2).clamp(1, MAX_THREADS)
 }

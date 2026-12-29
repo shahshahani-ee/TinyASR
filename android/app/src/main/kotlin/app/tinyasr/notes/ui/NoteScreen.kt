@@ -228,7 +228,7 @@ class NoteModel(private val id: Long, private val container: Container, at: Long
 }
 
 @Composable
-fun NoteScreen(model: NoteModel, onBack: () -> Unit, onWriteAgain: () -> Unit, onDelete: () -> Unit, onRemoved: (undo: () -> Unit) -> Unit) {
+fun NoteScreen(model: NoteModel, onBack: () -> Unit, onTranslate: () -> Unit, onWriteAgain: () -> Unit, onDelete: () -> Unit, onRemoved: (undo: () -> Unit) -> Unit) {
     val content by model.content.collectAsStateWithLifecycle()
     val writing by model.writing.collectAsStateWithLifecycle()
     val playback by model.player.state.collectAsStateWithLifecycle()
@@ -261,7 +261,8 @@ fun NoteScreen(model: NoteModel, onBack: () -> Unit, onWriteAgain: () -> Unit, o
                     IconButton({ model.startEditing(note.text) }) { Icon(Icons.Default.Edit, stringResource(R.string.edit_text)) }
                 }
                 if (written) {
-                    IconButton({ context.shareText(note) }) { Icon(Icons.Default.Share, stringResource(R.string.share_text)) }
+                    IconButton(onTranslate) { Icon(painterResource(R.drawable.ic_translate), stringResource(R.string.translate)) }
+                    IconButton({ context.shareText(note.title, note.text) }) { Icon(Icons.Default.Share, stringResource(R.string.share_text)) }
                 }
                 NoteMenu(
                     onCopy = if (written) ({ context.copy(note.text) }) else null,
@@ -508,10 +509,10 @@ private fun NoteMenu(onCopy: (() -> Unit)?, onShareAudio: () -> Unit, onWriteAga
 private fun Context.copy(text: String) =
     getSystemService<ClipboardManager>()!!.setPrimaryClip(ClipData.newPlainText(getString(R.string.app_name), text))
 
-private fun Context.shareText(note: Note) =
+internal fun Context.shareText(title: String?, text: String) =
     share(
-        Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, listOfNotNull(note.title, note.text).joinToString("\n\n")).apply {
-            note.title?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
+        Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, listOfNotNull(title, text).joinToString("\n\n")).apply {
+            title?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
         },
     )
 

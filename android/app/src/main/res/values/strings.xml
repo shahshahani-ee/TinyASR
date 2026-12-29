@@ -180,6 +180,19 @@
     <string name="download_no_space">There isn\'t enough space on this phone. Free about 120 MB, then tap to try again.</string>
     <string name="download_storage">The phone couldn\'t store the download. Tap to try again.</string>
 
+    <!-- translation -->
+    <string name="translate">Translate</string>
+    <string name="translate_into">Translate into</string>
+    <string name="translated_into">Translated into %1$s. Choose another language</string>
+    <string name="translate_none">Don\'t translate</string>
+    <string name="translate_direction">%1$s → %2$s</string>
+    <string name="translate_needs">Translation needs a download once. Then it works offline, and nothing you say is sent anywhere.</string>
+    <string name="translate_choose">Choose the language you want to read this note in.</string>
+    <string name="translate_same">This note is already in %1$s.</string>
+    <string name="translate_impossible">What is said in this language can\'t be translated yet.</string>
+    <string name="translate_failed">The translation didn\'t work. Remove the language from the list and download it again.</string>
+    <string name="translate_remove_text">This removes the files for translating from and into %1$s. You can download them again at any time.</string>
+
     <!-- voice keyboard -->
     <string name="keyboard_name">Voice keyboard</string>
     <string name="keyboard_short">Speak instead of typing, in any app</string>

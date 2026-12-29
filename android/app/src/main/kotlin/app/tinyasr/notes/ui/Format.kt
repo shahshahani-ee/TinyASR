@@ -33,6 +33,8 @@ fun dayName(context: Context, day: LocalDate, today: LocalDate = LocalDate.now()
 
 fun time(context: Context, epochMs: Long): String = DateFormat.getTimeFormat(context).format(Date(epochMs))
 
-val Catalog.Model.megabytes get() = ((bytes + 500_000) / 1_000_000).toInt()
+val Catalog.Model.megabytes get() = megabytes(bytes)
+
+fun megabytes(bytes: Long): Int = ((bytes + 500_000) / 1_000_000).toInt()
 
 fun percent(share: Float) = (share * 100).toInt()

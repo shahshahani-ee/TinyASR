@@ -3,6 +3,7 @@ package app.tinyasr.notes.captions
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import app.tinyasr.notes.language.Language
+import app.tinyasr.notes.translate.TranslationTarget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,6 +17,9 @@ class CaptionSettings(private val preferences: SharedPreferences) {
 
     private val _size = MutableStateFlow(TextSize.of(preferences.getInt(SIZE, TextSize.LARGE.sp)))
     val size: StateFlow<TextSize> = _size.asStateFlow()
+
+    /** Into what captions are translated; none until somebody asks for it. */
+    val target = TranslationTarget(preferences, "captions-translate-to")
 
     fun choose(language: Language) {
         preferences.edit { putString(LANGUAGE, language.code) }

@@ -3,6 +3,7 @@ package app.tinyasr.notes.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,18 +55,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import app.tinyasr.notes.Container
 import app.tinyasr.notes.R
 import app.tinyasr.notes.captions.CaptionLine
+import app.tinyasr.notes.TAG
 import app.tinyasr.notes.captions.CaptionText
+import app.tinyasr.notes.captions.CaptionTranslator
 import app.tinyasr.notes.captions.TextSize
+import app.tinyasr.notes.captions.TranslatedLine
+import app.tinyasr.notes.engine.EngineException
 import app.tinyasr.notes.keyboard.Dictating
 import app.tinyasr.notes.keyboard.DictationProblem
 import app.tinyasr.notes.language.Language
+import app.tinyasr.notes.translate.Direction
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** What was said is gone with the screen. */
@@ -81,6 +93,31 @@ class CaptionsModel(val container: Container, saved: SavedStateHandle) : ViewMod
     fun appear(language: Language) = captions.appear(container.languages.path(language), language)
 
     fun resume(language: Language) = captions.resume(container.languages.path(language), language)
+
+    private val _translator = MutableStateFlow<CaptionTranslator?>(null)
+
+    /** While captions are translated. */
+    val translator: StateFlow<CaptionTranslator?> = _translator.asStateFlow()
+
+    /** What the translator translates. */
+    private var translating: Direction? = null
+
+    var translationFailed by mutableStateOf<Direction?>(null)
+        private set
+
+    /** Goes on until it is cancelled. */
+    suspend fun translate(direction: Direction) {
+        val translator = _translator.value?.takeIf { translating == direction } ?: CaptionTranslator { container.translation.translate(direction, it) }
+        translating = direction
+        translationFailed = null
+        _translator.value = translator
+        try {
+            translator.follow(captions.text)
+        } catch (e: EngineException) {
+            Log.e(TAG, "captions not translated from ${direction.from.code} to ${direction.to.code}", e)
+            translationFailed = direction
+        }
+    }
 
     override fun onCleared() = captions.disappear()
 
@@ -98,13 +135,29 @@ fun captionsLanguage(container: Container): Language? {
     return container.languages.catalog.language(code) ?: languages.selected
 }
 
+/** From what people speak into what somebody chose; null if captions are shown as they are. */
+@Composable
+private fun captionsDirection(container: Container, spoken: Language?): Direction? {
+    val code by container.captionSettings.target.code.collectAsStateWithLifecycle()
+    if (code == null || spoken == null) return null
+    val catalog = container.translation.catalog
+    val from = catalog.spoken(spoken.code) ?: return null
+    return catalog.language(code)?.takeIf { it.pack != from.pack }?.let { Direction(from, it) }
+}
+
 /** Large text of what is being said, and little else. */
 @Composable
-fun CaptionsScreen(model: CaptionsModel, onLanguages: () -> Unit, onDenied: () -> Unit, onBack: () -> Unit) {
+fun CaptionsScreen(model: CaptionsModel, onLanguages: () -> Unit, onTranslate: () -> Unit, onDenied: () -> Unit, onBack: () -> Unit) {
     val languages by model.container.languages.state.collectAsStateWithLifecycle()
     val state by model.captions.state.collectAsStateWithLifecycle()
     val language = captionsLanguage(model.container)
     val ready = language?.takeIf(languages::installed)
+    val direction = captionsDirection(model.container, language)
+    val translating = direction != null && model.container.translation.state.collectAsStateWithLifecycle().value.ready(direction)
+    val lifecycle = LocalLifecycleOwner.current
+    LaunchedEffect(direction, translating, lifecycle) {
+        if (direction != null && translating) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.translate(direction) }
+    }
     val activity = LocalActivity.current
     KeepScreenOn(state != null)
     LifecycleStartEffect(ready) {
@@ -121,14 +174,15 @@ fun CaptionsScreen(model: CaptionsModel, onLanguages: () -> Unit, onDenied: () -
         val controls = @Composable { if (ready != null) Controls(model, state, resume, wide) }
         Row {
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                Header(language, onLanguages, onBack)
+                Header(language, direction, onLanguages, onTranslate, onBack)
                 if (ready == null) {
                     Page(Modifier.weight(1f)) {
                         Box(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) { FirstLanguage(languages.copy(selected = language), { model.container.languages.download(it) }, onLanguages, R.string.captions_first_language) }
                     }
                 } else {
-                    Page(Modifier.weight(1f)) { Words(model, state, Modifier.fillMaxSize()) }
-                    Notice(model, state)
+                    if (direction != null && !translating) TranslationDownload(model.container.translation, direction, Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp))
+                    Page(Modifier.weight(1f)) { Words(model, state, translating, Modifier.fillMaxSize()) }
+                    Notice(model, state, direction)
                 }
                 if (!wide) controls()
             }
@@ -138,7 +192,7 @@ fun CaptionsScreen(model: CaptionsModel, onLanguages: () -> Unit, onDenied: () -
 }
 
 @Composable
-private fun Header(language: Language?, onLanguages: () -> Unit, onBack: () -> Unit) {
+private fun Header(language: Language?, direction: Direction?, onLanguages: () -> Unit, onTranslate: () -> Unit, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = MaterialTheme.colorScheme.onSurface) }
         Text(
@@ -150,6 +204,11 @@ private fun Header(language: Language?, onLanguages: () -> Unit, onBack: () -> U
             style = MaterialTheme.typography.titleLarge,
         )
         if (language != null) {
+            // colored while it is on
+            IconButton(onTranslate) {
+                val description = if (direction == null) stringResource(R.string.translate) else stringResource(R.string.translated_into, direction.to.fullName)
+                Icon(painterResource(R.drawable.ic_translate), description, tint = if (direction == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary)
+            }
             val description = stringResource(R.string.captions_language, language.fullName)
             TextButton(onLanguages, Modifier.semantics { contentDescription = description }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
                 Text(language.name, maxLines = 1)
@@ -160,11 +219,13 @@ private fun Header(language: Language?, onLanguages: () -> Unit, onBack: () -> U
 }
 
 @Composable
-private fun Words(model: CaptionsModel, state: Dictating?, modifier: Modifier) {
+private fun Words(model: CaptionsModel, state: Dictating?, translating: Boolean, modifier: Modifier) {
     val text by model.captions.text.collectAsStateWithLifecycle()
     val size by model.settings.size.collectAsStateWithLifecycle()
     val problem by model.captions.problem.collectAsStateWithLifecycle()
-    if (text.isEmpty) Hint(state, problem != null, modifier) else Lines(text, size.style, modifier)
+    val translator by model.translator.collectAsStateWithLifecycle()
+    val translated = translator?.lines?.collectAsStateWithLifecycle()?.value?.takeIf { translating }
+    if (text.isEmpty) Hint(state, problem != null, modifier) else Lines(text, translated, size, modifier)
 }
 
 @Composable
@@ -182,11 +243,11 @@ private fun Hint(state: Dictating?, problem: Boolean, modifier: Modifier) {
     }
 }
 
-private val TextSize.style: TextStyle get() = Transcript.copy(fontSize = sp.sp, lineHeight = (sp * 1.3f).sp)
+private fun style(sp: Float): TextStyle = Transcript.copy(fontSize = sp.sp, lineHeight = (sp * 1.3f).sp)
 
-/** The newest words at the bottom. While somebody scrolls up to read, the text stands still. */
+/** The newest words at the bottom. While somebody scrolls up to read, the text stands still. [translated]: by line, if that is wanted. */
 @Composable
-private fun Lines(text: CaptionText, style: TextStyle, modifier: Modifier) {
+private fun Lines(text: CaptionText, translated: Map<Long, TranslatedLine>?, size: TextSize, modifier: Modifier) {
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(text)
@@ -205,8 +266,8 @@ private fun Lines(text: CaptionText, style: TextStyle, modifier: Modifier) {
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom),
         ) {
             // always the same item, or else the list would stay with a line when a newer one comes
-            item(key = NEWEST) { Line(lines.first(), style) }
-            items(lines.drop(1), key = { it.id }) { Line(it, style) }
+            item(key = NEWEST) { Line(lines.first(), translated, size) }
+            items(lines.drop(1), key = { it.id }) { Line(it, translated, size) }
         }
         if (held != null) {
             Button(
@@ -223,11 +284,24 @@ private fun Lines(text: CaptionText, style: TextStyle, modifier: Modifier) {
 
 private const val NEWEST = "newest"
 
+/** With a translation, that is what is read; what was said stands above it, smaller. */
 @Composable
-private fun Line(line: CaptionLine, style: TextStyle) = Text(liveText(line.words, line.open), Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurface, style = style)
+private fun Line(line: CaptionLine, translated: Map<Long, TranslatedLine>?, size: TextSize) {
+    val said = liveText(line.words, line.open)
+    val large = style(size.sp.toFloat())
+    if (translated == null) return Text(said, Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurface, style = large)
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+        Text(said, Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurfaceVariant, style = style(maxOf(size.sp * SAID, SMALLEST)))
+        translated[line.id]?.let { Text(it.text, Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurface, style = large) }
+    }
+}
+
+/** How large what was said is above its translation, and at least. */
+private const val SAID = 0.5f
+private const val SMALLEST = 16f
 
 @Composable
-private fun Notice(model: CaptionsModel, state: Dictating?) {
+private fun Notice(model: CaptionsModel, state: Dictating?, direction: Direction?) {
     val problem by model.captions.problem.collectAsStateWithLifecycle()
     val text by model.captions.text.collectAsStateWithLifecycle()
     val allowed = ContextCompat.checkSelfPermission(LocalContext.current, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -237,6 +311,7 @@ private fun Notice(model: CaptionsModel, state: Dictating?) {
             state == null && problem == DictationProblem.FAILED -> R.string.captions_failed
             state == null && !text.isEmpty -> R.string.captions_paused
             state?.silenced == true -> R.string.silenced
+            direction != null && model.translationFailed == direction -> R.string.translate_failed
             state?.skipped == true -> R.string.captions_skipped
             else -> return
         }

@@ -43,6 +43,8 @@ import app.tinyasr.notes.keyboard.KeyboardSetupActivity
 import app.tinyasr.notes.record.Early
 import app.tinyasr.notes.record.Ending
 import app.tinyasr.notes.record.RecordingService
+import app.tinyasr.notes.translate.Direction
+import app.tinyasr.notes.translate.TranslationTarget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -55,6 +57,9 @@ private const val ASK = "ask"
 private const val ASK_SETUP = "ask-setup"
 private const val CAPTIONS = "captions"
 private const val CAPTIONS_LANGUAGE = "captions-language"
+private const val TRANSLATION = "translation"
+private const val TRANSLATION_LANGUAGE = "translation-language"
+private const val CAPTIONS_TRANSLATION = "captions-translation"
 private const val ID = "id"
 private const val AT = "at"
 private const val QUESTION = "question"
@@ -144,6 +149,7 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>) {
                 CaptionsScreen(
                     model = viewModel { CaptionsModel(container, createSavedStateHandle()) },
                     onLanguages = { navigation.open(CAPTIONS_LANGUAGE) },
+                    onTranslate = { navigation.open(CAPTIONS_TRANSLATION) },
                     onDenied = onDenied,
                     onBack = { navigation.popBackStack() },
                 )
@@ -161,6 +167,22 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>) {
                     onBack = { navigation.popBackStack() },
                 )
             }
+            composable(CAPTIONS_TRANSLATION) {
+                val target = container.captionSettings.target
+                TranslationChoice(container, target, captionsLanguage(container)?.code, canStop = true) { navigation.popBackStack() }
+            }
+            composable("$TRANSLATION/{$ID}", listOf(navArgument(ID) { type = NavType.LongType })) { entry ->
+                val id = entry.arguments!!.getLong(ID)
+                TranslationScreen(
+                    model = viewModel { TranslationModel(id, container) },
+                    onLanguages = { navigation.open("$TRANSLATION_LANGUAGE/$id") },
+                    onBack = { navigation.popBackStack() },
+                )
+            }
+            composable("$TRANSLATION_LANGUAGE/{$ID}", listOf(navArgument(ID) { type = NavType.LongType })) { entry ->
+                val note by remember { container.notes.watch(entry.arguments!!.getLong(ID)) }.collectAsStateWithLifecycle(null)
+                TranslationChoice(container, container.translationTarget, note?.language, canStop = false) { navigation.popBackStack() }
+            }
             composable(RECORDING) {
                 RecordingScreen(
                     recording = recording,
@@ -174,6 +196,10 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>) {
                 NoteScreen(
                     model = viewModel { NoteModel(id, container, at) },
                     onBack = { navigation.popBackStack() },
+                    onTranslate = {
+                        navigation.open("$TRANSLATION/$id")
+                        if (container.translationTarget.code.value == null) navigation.open("$TRANSLATION_LANGUAGE/$id")
+                    },
                     onWriteAgain = { navigation.open("$WRITE_AGAIN/$id") },
                     onDelete = {
                         navigation.popBackStack(NOTES, inclusive = false)
@@ -235,6 +261,30 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>) {
         }
         SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = 112.dp))
     }
+}
+
+/** Chooses the [target] for what is in the [spoken] language, and downloads what that takes. */
+@Composable
+private fun TranslationChoice(container: Container, target: TranslationTarget, spoken: String?, canStop: Boolean, onBack: () -> Unit) {
+    val translation = container.translation
+    val code by target.code.collectAsStateWithLifecycle()
+    val from = spoken?.let(translation.catalog::spoken)
+    TranslationLanguagesScreen(
+        translation = translation,
+        from = from,
+        chosen = translation.catalog.language(code),
+        onChoose = {
+            target.choose(it)
+            if (from != null) translation.download(Direction(from, it))
+            onBack()
+        },
+        onBack = onBack,
+        impossible = spoken != null && from == null,
+        onNone = if (canStop) ({
+            target.choose(null)
+            onBack()
+        }) else null,
+    )
 }
 
 /** Ignores the second of two quick taps. */

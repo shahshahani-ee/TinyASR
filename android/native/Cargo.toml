@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
 license = "GPL-3.0-or-later"
-description = "The part of Tiny Notes (Android) that runs tinyasr"
+description = "The part of Tiny Notes (Android) that runs tinyasr and tinytranslate"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
@@ -13,6 +13,10 @@ crate-type = ["cdylib", "rlib"]
 flate2 = "1"
 jni = "0.21"
 tinyasr = { path = "../../vendor/tinyasr" }
+tinytranslate = { path = "../../vendor/tinytranslate" }
+
+[profile.dev.package.tinytranslate]
+opt-level = 3
 
 [profile.dev.package.tinyasr]
 opt-level = 3

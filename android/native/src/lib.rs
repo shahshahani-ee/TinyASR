@@ -1,7 +1,9 @@
 //! What Native.kt calls. Recognition runs on the calling thread: it asks the app for audio (AudioSource.next, null at
 //! the end) and tells it the words (WordSink). An exception thrown by either stops it and reaches the caller.
+//! Translation takes a text and returns it in another language.
 
 mod engine;
+mod translator;
 mod words;
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -41,7 +43,7 @@ fn guarded<'a>(env: &mut JNIEnv<'a>, work: impl FnOnce(&mut JNIEnv<'a>) -> Resul
     let failure = match catch_unwind(AssertUnwindSafe(|| work(env))) {
         Ok(Ok(()) | Err(Failure::Thrown)) => return,
         Ok(Err(Failure::Engine(message))) => message,
-        Err(_) => "the recognizer panicked".into(),
+        Err(_) => "the engine panicked".into(),
     };
     if !env.exception_check().unwrap_or(true) {
         // If even throwing fails there is nobody left to tell.
@@ -114,6 +116,28 @@ pub extern "system" fn Java_app_tinyasr_notes_engine_Native_load<'a>(mut env: JN
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_app_tinyasr_notes_engine_Native_unload<'a>(_: JNIEnv<'a>, _: JClass<'a>) {
     engine::unload();
+    translator::unload();
+}
+
+/// Null together with an exception.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_tinyasr_notes_engine_Native_translate<'a>(
+    mut env: JNIEnv<'a>,
+    _: JClass<'a>,
+    folder: JString<'a>,
+    from: JString<'a>,
+    to: JString<'a>,
+    locale: JString<'a>,
+    text: JString<'a>,
+) -> JString<'a> {
+    let mut translated = JString::default();
+    guarded(&mut env, |env| {
+        let (folder, from, to) = (string(env, &folder)?, string(env, &from)?, string(env, &to)?);
+        let (locale, text) = (string(env, &locale)?, string(env, &text)?);
+        translated = env.new_string(translator::translate(&folder, &from, &to, &locale, &text)?)?;
+        Ok(())
+    });
+    translated
 }
 
 /// Live audio: words come while it is being spoken.

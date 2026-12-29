@@ -22,8 +22,8 @@ android {
         applicationId = "app.tinyasr.notes"
         minSdk = oldestAndroid
         targetSdk = 37
-        versionCode = 14
-        versionName = "0.7.0"
+        versionCode = 15
+        versionName = "0.8.0"
         // Libraries bring code for 32-bit phones too, which would let the app be installed where it can't run.
         ndk { abiFilters += nativeTargets.keys }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -52,6 +52,9 @@ android {
     }
 
     buildFeatures { compose = true }
+
+    // the log of Android does nothing in tests
+    testOptions { unitTests.isReturnDefaultValues = true }
 
     // notices that several libraries bring under the same name
     packaging { resources.excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/INDEX.LIST") }
@@ -128,6 +131,7 @@ val cargoBuild =
             nativeDir.file("Cargo.toml"),
             nativeDir.file("Cargo.lock"),
             shared.dir("vendor/tinyasr/src"),
+            shared.dir("vendor/tinytranslate/src"),
             shared.file("speech/assets/silero_vad.onnx.gz"),
             shared.file("speech/assets/tinypar.tpar.gz"),
         )
