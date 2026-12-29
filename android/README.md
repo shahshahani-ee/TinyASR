@@ -24,7 +24,8 @@ Needs the Android SDK (platform 37) with NDK 25.2.9519653, JDK 17+, and Rust wit
 ```
 
 Without a `keystore.properties` (storeFile, storePassword, keyAlias, keyPassword) the release is signed with the debug
-key. Choose a key before giving the app to others: updates must be signed with the same one.
+key. The versions under Releases are built and signed by GitHub (`../.github/workflows/android.yml`) with a key of their
+own, so they don't install over one that was built here, nor the other way round.
 
 ## Layout
 

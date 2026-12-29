@@ -32,6 +32,11 @@ repository, and kept in `%LOCALAPPDATA%\app.tinyasr.desktop\models`. Set `TINYAS
 
 [`android/`](android/README.md) is a voice note taker for Android that uses the same recognizer and language models.
 
+## Download
+
+[For Windows: TinyASR and Tiny Player](https://github.com/shahshahani-ee/TinyASR/releases/latest) ·
+[For Android: Tiny Notes](https://github.com/shahshahani-ee/TinyASR/releases?q=Tiny+Notes)
+
 ## Building
 
 Needs Rust 1.88+ with the MSVC toolchain, and WebView2 (part of Windows 11).
@@ -50,6 +55,9 @@ GitHub tests every change and builds the releases (`.github/workflows/`). For a 
 git tag v0.2.0
 git push origin main v0.2.0
 ```
+
+Tiny Notes has its own versions: raise `versionCode` and `versionName` in `android/app/build.gradle.kts`, commit, then do
+the same with a tag like `notes-v0.4.0`.
 
 ## Layout
 
