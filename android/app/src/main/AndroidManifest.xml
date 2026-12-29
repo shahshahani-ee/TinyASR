@@ -47,20 +47,14 @@
                 <action android:name="android.intent.action.TIME_SET" />
             </intent-filter>
         </receiver>
-        <!-- The voice keyboard has its own icon: Android wants it switched on in the phone's settings first. -->
+        <!-- Opened from the languages, from the keyboard itself, and from Android's keyboard settings, which need it exported. -->
         <activity
             android:name=".keyboard.KeyboardSetupActivity"
             android:exported="true"
-            android:icon="@mipmap/ic_keyboard_launcher"
             android:label="@string/keyboard_name"
             android:launchMode="singleTask"
             android:taskAffinity="${applicationId}.keyboard"
-            android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:windowSoftInputMode="adjustResize" />
         <service
             android:name=".keyboard.VoiceKeyboard"
             android:exported="true"

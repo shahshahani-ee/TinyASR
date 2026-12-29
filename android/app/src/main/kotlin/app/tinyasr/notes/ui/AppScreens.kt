@@ -41,6 +41,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.tinyasr.notes.Container
 import app.tinyasr.notes.R
+import app.tinyasr.notes.keyboard.KeyboardSetupActivity
 import app.tinyasr.notes.record.Early
 import app.tinyasr.notes.record.Ending
 import app.tinyasr.notes.record.RecordingService
@@ -218,6 +219,7 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>) {
                             container.languages.download(it)
                             navigation.popBackStack()
                         },
+                        onKeyboard = { context.startActivity(Intent(context, KeyboardSetupActivity::class.java)) },
                         onBack = { navigation.popBackStack() },
                     )
                 }

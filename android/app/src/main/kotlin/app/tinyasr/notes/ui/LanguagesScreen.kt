@@ -1,5 +1,6 @@
 package app.tinyasr.notes.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -65,6 +67,7 @@ fun LanguagesScreen(
     onBack: () -> Unit,
     again: Boolean = false,
     title: Int = if (again) R.string.write_again_title else R.string.languages,
+    onKeyboard: (() -> Unit)? = null,
 ) {
     val state by languages.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
@@ -93,6 +96,7 @@ fun LanguagesScreen(
             val row = @Composable { language: Language ->
                 LanguageRow(language, state, language == chosen, { onChoose(language) }, { languages.cancel(language) }, { removing = language })
             }
+            if (onKeyboard != null && query.isBlank()) item(key = "keyboard") { KeyboardRow(onKeyboard) }
             group(R.string.on_this_phone, here, row)
             group(R.string.to_download, others, row)
             if (found.isEmpty()) item { Text(stringResource(R.string.no_language_found, query), Modifier.padding(Gutter)) }
@@ -107,6 +111,21 @@ fun LanguagesScreen(
             },
             onKeep = { removing = null },
         )
+    }
+}
+
+/** The way to the voice keyboard, which has no icon of its own. */
+@Composable
+private fun KeyboardRow(onOpen: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen).heightIn(min = 64.dp).padding(horizontal = Gutter, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_keyboard), null, Modifier.padding(end = 16.dp), MaterialTheme.colorScheme.primary)
+        Column {
+            Text(stringResource(R.string.keyboard_name), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.keyboard_short), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 

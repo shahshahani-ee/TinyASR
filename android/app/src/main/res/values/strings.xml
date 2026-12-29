@@ -181,6 +181,7 @@
 
     <!-- voice keyboard -->
     <string name="keyboard_name">Voice keyboard</string>
+    <string name="keyboard_short">Speak instead of typing, in any app</string>
     <string name="keyboard_about">Speak instead of typing, in any app. Everything happens on this phone – your voice is never stored or sent anywhere.</string>
     <string name="keyboard_step_language_text">It\'s downloaded once and then works offline.</string>
     <string name="keyboard_step_microphone">Allow the microphone</string>
