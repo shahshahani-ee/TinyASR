@@ -216,6 +216,12 @@ private fun NoteRow(note: NoteSummary, query: String, writing: Writing?, onOpen:
             color = soft,
             style = MaterialTheme.typography.labelMedium,
         )
+        note.reminder?.let { at ->
+            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_reminder), stringResource(R.string.reminder), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                Text(moment(at), Modifier.padding(start = 6.dp), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+            }
+        }
     }
 }
 

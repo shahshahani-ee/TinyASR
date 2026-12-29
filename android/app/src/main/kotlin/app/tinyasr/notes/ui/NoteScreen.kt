@@ -80,6 +80,8 @@ import app.tinyasr.notes.note.Note
 import app.tinyasr.notes.note.NoteStatus
 import app.tinyasr.notes.note.Titles
 import app.tinyasr.notes.record.Writing
+import app.tinyasr.notes.todo.Reminders
+import app.tinyasr.notes.todo.Todo
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -102,6 +104,7 @@ class NoteModel(private val id: Long, private val container: Container, context:
             .map { note -> NoteContent(note, Words.paragraphs(Words.decode(note.words)).map(Words::place)) }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val todos = container.todos.watch(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val writing = container.transcriber.state.map { it[id] }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val recording = container.recorder.state
     val player = Player(context, { container.notes.audio(id) }, viewModelScope)
@@ -116,9 +119,13 @@ class NoteModel(private val id: Long, private val container: Container, context:
     private var unsavedTitle: String? = null
     private var saving: Job? = null
 
+    /** The text has changed since its reminders and lists were looked for. */
+    private var edited = false
+
     fun edit(text: String) {
         draft = text
         unsavedText = text
+        edited = true
         saveSoon()
     }
 
@@ -128,7 +135,7 @@ class NoteModel(private val id: Long, private val container: Container, context:
     }
 
     fun finishEditing() {
-        flush()
+        close()
         draft = null
     }
 
@@ -150,8 +157,16 @@ class NoteModel(private val id: Long, private val container: Container, context:
             }
     }
 
+    /** Somebody stops changing the note, at least for now. */
+    fun close() {
+        flush()
+        if (!edited) return
+        edited = false
+        store { container.notes.edited(id) }
+    }
+
     /** Stores what is not stored yet, also when the screen is gone before that is done. */
-    fun flush() {
+    private fun flush() {
         val text = unsavedText
         val title = unsavedTitle
         unsavedText = null
@@ -165,13 +180,32 @@ class NoteModel(private val id: Long, private val container: Container, context:
         }
     }
 
+    /** Looked at again whenever the screen comes back, because it is changed in the phone's settings. */
+    var remindersVisible by mutableStateOf(true)
+        private set
+
+    fun checkReminders() {
+        remindersVisible = container.reminders.visible
+        store { container.reminders.update() }
+    }
+
+    fun setDone(todo: Todo, done: Boolean) = store { container.todos.setDone(todo.id, done) }
+
+    fun remove(todos: List<Todo>, removed: Boolean = true) = store { container.todos.setRemoved(todos.map { it.id }, removed) }
+
+    fun setTime(todo: Todo, at: Long) = store { container.todos.setTime(todo.id, at) }
+
+    private fun store(work: suspend () -> Unit) {
+        container.scope.launch { container.storing(work) }
+    }
+
     fun writeDown() {
         val note = content.value?.note ?: return
         container.languages.catalog.language(note.language)?.let { container.transcriber.transcribe(id, it) }
     }
 
     override fun onCleared() {
-        flush()
+        close()
         player.release()
     }
 
@@ -181,7 +215,7 @@ class NoteModel(private val id: Long, private val container: Container, context:
 }
 
 @Composable
-fun NoteScreen(model: NoteModel, onBack: () -> Unit, onWriteAgain: () -> Unit, onDelete: () -> Unit) {
+fun NoteScreen(model: NoteModel, onBack: () -> Unit, onWriteAgain: () -> Unit, onDelete: () -> Unit, onRemoved: (undo: () -> Unit) -> Unit) {
     val content by model.content.collectAsStateWithLifecycle()
     val writing by model.writing.collectAsStateWithLifecycle()
     val playback by model.player.state.collectAsStateWithLifecycle()
@@ -191,8 +225,9 @@ fun NoteScreen(model: NoteModel, onBack: () -> Unit, onWriteAgain: () -> Unit, o
     SystemBars(frameAbove = false, frameBelow = true)
     BackHandler(draft != null, model::finishEditing)
     LifecycleStartEffect(model) {
+        model.checkReminders()
         onStopOrDispose {
-            model.flush()
+            model.close()
             model.player.pause()
         }
     }
@@ -234,18 +269,31 @@ fun NoteScreen(model: NoteModel, onBack: () -> Unit, onWriteAgain: () -> Unit, o
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
         } else {
-            Transcript(shown, playback, writing, model, Modifier.weight(1f))
+            Transcript(shown, playback, writing, model, onRemoved, Modifier.weight(1f))
             Dock { PlayerControls(playback, note.durationMs, model.player, enabled = recording == null) }
         }
     }
 }
 
 @Composable
-private fun Transcript(content: NoteContent, playback: Playback, writing: Writing?, model: NoteModel, modifier: Modifier) {
+private fun Transcript(content: NoteContent, playback: Playback, writing: Writing?, model: NoteModel, onRemoved: (undo: () -> Unit) -> Unit, modifier: Modifier) {
+    val todos by model.todos.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val actions =
+        TodoActions(
+            onDone = model::setDone,
+            onRemove = {
+                model.remove(it)
+                onRemoved { model.remove(it, removed = false) }
+            },
+            onTime = model::setTime,
+            onAllow = { context.startActivity(Reminders.settings(context)) },
+        )
     val now = if (playback.started) (playback.positionMs / 10).toInt() else null
     LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(start = Gutter, end = Gutter, bottom = 24.dp)) {
         item(key = "head") { Head(content.note, model) }
         item(key = "state") { State(content.note, writing, model::writeDown) }
+        if (todos.isNotEmpty()) item(key = "todos") { Todos(todos, model.remindersVisible, actions) }
         itemsIndexed(content.paragraphs) { _, paragraph -> Paragraph(paragraph, now, model.player::seek) }
     }
 }

@@ -18,6 +18,7 @@ import app.tinyasr.notes.note.NoteRepository
 import app.tinyasr.notes.record.Recorder
 import app.tinyasr.notes.record.Transcriber
 import app.tinyasr.notes.record.rescueUnfinished
+import app.tinyasr.notes.todo.Reminders
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -40,11 +41,10 @@ class Container(app: Application) {
             preferences = preferences,
             scope = scope,
         )
-    val notes =
-        NoteRepository(
-            Room.databaseBuilder(app, NoteDatabase::class.java, "notes.db").build().notes(),
-            File(app.filesDir, "notes"),
-        )
+    private val database = Room.databaseBuilder(app, NoteDatabase::class.java, "notes.db").build()
+    val todos = database.todos()
+    val notes = NoteRepository(database.notes(), todos, File(app.filesDir, "notes"))
+    val reminders = Reminders(app, todos)
     val transcriber = Transcriber(notes, languages, scope)
     val recorder = Recorder(notes, languages, transcriber, scope, ::PhoneMic)
     val keyboardLanguage = KeyboardLanguage(preferences)
@@ -65,6 +65,7 @@ class Container(app: Application) {
             storing { notes.purgeDeleted() }
             storing { rescueUnfinished(notes, transcriber, catalog, startedAt) }
         }
+        scope.launch { storing { reminders.follow() } }
     }
 }
 

@@ -43,6 +43,7 @@ import app.tinyasr.notes.R
 import app.tinyasr.notes.record.Early
 import app.tinyasr.notes.record.Ending
 import app.tinyasr.notes.record.RecordingService
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 private const val NOTES = "notes"
@@ -54,7 +55,7 @@ private const val ID = "id"
 
 /** All screens, and what leads from one to another. */
 @Composable
-fun AppScreens(container: Container) {
+fun AppScreens(container: Container, asked: MutableStateFlow<Long?>) {
     val navigation = rememberNavController()
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -98,6 +99,16 @@ fun AppScreens(container: Container) {
         if (message != null) scope.launch { snackbars.showSnackbar(resources.getString(message), duration = SnackbarDuration.Long) }
     }
 
+    val askedNote by asked.collectAsStateWithLifecycle()
+    LaunchedEffect(askedNote) {
+        val id = askedNote ?: return@LaunchedEffect
+        if (container.notes.get(id)?.deleted == false) {
+            navigation.popBackStack(NOTES, inclusive = false)
+            navigation.open("$NOTE/$id")
+        }
+        asked.value = null
+    }
+
     fun delete(id: Long) {
         scope.launch {
             container.storing { container.notes.delete(id) }
@@ -135,6 +146,12 @@ fun AppScreens(container: Container) {
                         onDelete = {
                             navigation.popBackStack(NOTES, inclusive = false)
                             delete(id)
+                        },
+                        onRemoved = { undo ->
+                            scope.launch {
+                                val answer = snackbars.showSnackbar(resources.getString(R.string.removed), resources.getString(R.string.undo), duration = SnackbarDuration.Short)
+                                if (answer == SnackbarResult.ActionPerformed) undo()
+                            }
                         },
                     )
                 }

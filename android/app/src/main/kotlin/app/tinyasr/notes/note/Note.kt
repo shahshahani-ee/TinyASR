@@ -33,7 +33,10 @@ data class Note(
     @ColumnInfo(defaultValue = "0") val deleted: Boolean = false,
 )
 
-/** What the list shows. [excerpt] is from the start, or from around what was searched for. */
+/**
+ * What the list shows. [excerpt] is from the start, or from around what was searched for. [reminder]: when the next one
+ * is due.
+ */
 data class NoteSummary(
     val id: Long,
     val createdAt: Long,
@@ -42,6 +45,7 @@ data class NoteSummary(
     val title: String?,
     val opening: String,
     val excerpt: String,
+    val reminder: Long?,
 )
 
 object Titles {

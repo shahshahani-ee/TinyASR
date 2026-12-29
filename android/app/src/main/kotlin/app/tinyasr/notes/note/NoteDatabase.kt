@@ -1,10 +1,13 @@
 package app.tinyasr.notes.note
 
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import app.tinyasr.notes.todo.Todo
+import app.tinyasr.notes.todo.TodoDao
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -21,7 +24,8 @@ interface NoteDao {
     @Query(
         """
         SELECT id, createdAt, durationMs, status, title, substr(text, 1, 200) AS opening,
-            substr(text, CASE WHEN instr(search, :query) BETWEEN 60 AND length(text) THEN instr(search, :query) - 40 ELSE 1 END, 300) AS excerpt
+            substr(text, CASE WHEN instr(search, :query) BETWEEN 60 AND length(text) THEN instr(search, :query) - 40 ELSE 1 END, 300) AS excerpt,
+            (SELECT min(remindAt) FROM todo WHERE noteId = note.id AND NOT done AND NOT removed AND NOT rung) AS reminder
         FROM note
         WHERE NOT deleted AND status != 'RECORDING' AND (:query = '' OR instr(search, :query) > 0)
         ORDER BY createdAt DESC, id DESC
@@ -51,7 +55,9 @@ interface NoteDao {
     suspend fun remove(id: Long)
 }
 
-@Database(entities = [Note::class], version = 1, exportSchema = true)
+@Database(entities = [Note::class, Todo::class], version = 2, exportSchema = true, autoMigrations = [AutoMigration(from = 1, to = 2)])
 abstract class NoteDatabase : RoomDatabase() {
     abstract fun notes(): NoteDao
+
+    abstract fun todos(): TodoDao
 }

@@ -61,7 +61,7 @@ class RecordingTest {
     private val scope = MainScope()
     private val folder = File(context.cacheDir, "test-notes")
     private val database = Room.inMemoryDatabaseBuilder(context, NoteDatabase::class.java).build()
-    private val notes = NoteRepository(database.notes(), folder)
+    private val notes = NoteRepository(database.notes(), database.todos(), folder)
     private val catalog = Catalog.parse(context.assets.open("catalog.json").use { it.reader().readText() })
     private val languages =
         Languages(catalog, ModelStore(File(context.filesDir, "models"), "http://127.0.0.1:9"), context.getSharedPreferences("test", 0), scope)

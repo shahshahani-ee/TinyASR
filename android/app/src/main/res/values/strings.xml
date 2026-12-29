@@ -10,6 +10,8 @@
     <string name="nothing_found">No note contains “%1$s”.</string>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="day_and_time">%1$s, %2$s</string>
     <string name="untitled">Note without words</string>
     <string name="new_note">New note</string>
     <string name="note_deleted">Note deleted</string>
@@ -71,6 +73,21 @@
     <string name="write_down">Write it down</string>
     <string name="writing_no_language">The language couldn\'t be downloaded. Your recording is safe – check your connection and try again.</string>
     <string name="writing_failed">The recording couldn\'t be written down. It\'s safe and can be played. Try again, or remove the language and download it again.</string>
+
+    <!-- reminders and lists -->
+    <string name="reminders">Reminders</string>
+    <string name="reminder">Reminder</string>
+    <string name="reminder_done">Done</string>
+    <string name="reminder_later">In 10 minutes</string>
+    <string name="reminder_set_time">Set a time</string>
+    <string name="reminder_time">Remind me at</string>
+    <string name="reminder_passed">%1$s – passed</string>
+    <string name="reminders_hidden">Notifications are off, so you won\'t be reminded.</string>
+    <string name="reminders_allow">Turn on notifications</string>
+    <string name="remove_reminder">Remove reminder</string>
+    <string name="remove_list">Remove list</string>
+    <string name="removed">Removed</string>
+    <string name="next">Next</string>
 
     <!-- languages -->
     <string name="languages">Language you speak</string>

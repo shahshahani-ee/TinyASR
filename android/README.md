@@ -8,6 +8,8 @@ the phone itself. The network is used only to download languages.
 - **Correct** the text. Words that stay keep their place in the recording.
 - **Write down again** in another language, or more accurately than while speaking.
 - **Search**, share the text or the sound, delete with undo.
+- **Reminders and lists** you say in a note, in English and Persian: “remind me tomorrow at five to call Ali”, “لیست خرید: شیر،
+  نون و پنیر”. Reminders ring; lists can be ticked off.
 - **Voice keyboard**: speak instead of typing in any app. It has its own icon, which leads through switching it on.
 
 A note can be up to 3 hours long. Notes are not part of cloud backups; from Android 12 on they move along to a new
@@ -37,6 +39,7 @@ own, so they don't install over one that was built here, nor the other way round
 | `app/.../audio` | microphone, AAC writing and reading |
 | `app/.../record` | recording with live recognition, writing down afterwards, rescue after a crash |
 | `app/.../note` | the database |
+| `app/.../todo` | finds reminders and lists in what was said, keeps them, and rings |
 | `app/.../keyboard` | the voice keyboard: dictation into the text field of another app, and its setup |
 | `app/.../ui` | the screens (Compose) |
 
