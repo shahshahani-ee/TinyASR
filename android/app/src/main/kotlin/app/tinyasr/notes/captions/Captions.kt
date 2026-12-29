@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.update
  * the sound nor the words are stored. Use from the main thread.
  */
 class Captions(scope: CoroutineScope, startPaused: Boolean = false, openMic: (onSilenced: (Boolean) -> Unit) -> Mic) {
-    private val dictation = Dictation(scope, PATIENCE, openMic)
+    private val dictation = Dictation(scope, PATIENCE, openMic = openMic)
     val state = dictation.state
     val problem = dictation.problem
 

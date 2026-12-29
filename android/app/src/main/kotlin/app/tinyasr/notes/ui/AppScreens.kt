@@ -43,8 +43,6 @@ import app.tinyasr.notes.keyboard.KeyboardSetupActivity
 import app.tinyasr.notes.record.Early
 import app.tinyasr.notes.record.Ending
 import app.tinyasr.notes.record.RecordingService
-import app.tinyasr.notes.translate.Direction
-import app.tinyasr.notes.translate.TranslationTarget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -261,30 +259,6 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>) {
         }
         SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = 112.dp))
     }
-}
-
-/** Chooses the [target] for what is in the [spoken] language, and downloads what that takes. */
-@Composable
-private fun TranslationChoice(container: Container, target: TranslationTarget, spoken: String?, canStop: Boolean, onBack: () -> Unit) {
-    val translation = container.translation
-    val code by target.code.collectAsStateWithLifecycle()
-    val from = spoken?.let(translation.catalog::spoken)
-    TranslationLanguagesScreen(
-        translation = translation,
-        from = from,
-        chosen = translation.catalog.language(code),
-        onChoose = {
-            target.choose(it)
-            if (from != null) translation.download(Direction(from, it))
-            onBack()
-        },
-        onBack = onBack,
-        impossible = spoken != null && from == null,
-        onNone = if (canStop) ({
-            target.choose(null)
-            onBack()
-        }) else null,
-    )
 }
 
 /** Ignores the second of two quick taps. */

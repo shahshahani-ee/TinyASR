@@ -16,6 +16,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -107,3 +109,18 @@ fun SearchField(query: String, onChange: (String) -> Unit, hint: String, modifie
 @Composable
 fun GroupTitle(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) =
     Text(text, modifier.padding(start = Gutter, end = Gutter, top = 20.dp, bottom = 4.dp), color, style = MaterialTheme.typography.labelLarge)
+
+/** One of a few things to choose from. */
+@Composable
+internal fun Chip(text: String, selected: Boolean, onClick: () -> Unit) =
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(text) },
+        colors =
+            FilterChipDefaults.filterChipColors(
+                labelColor = MaterialTheme.colorScheme.onSurface,
+                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+            ),
+    )

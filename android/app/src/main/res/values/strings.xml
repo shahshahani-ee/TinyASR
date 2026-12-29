@@ -214,6 +214,9 @@
     <string name="keyboard_recording">Tiny Notes is recording a note. Stop it to speak here.</string>
     <string name="keyboard_finishing">Typing the last words…</string>
     <string name="keyboard_failed">That didn\'t work. Tap to try again, or download the language again in Tiny Notes.</string>
+    <string name="keyboard_not_translated">The translation didn\'t work. Tap to try again. If that doesn\'t help, remove the language and download it again.</string>
+    <string name="keyboard_translate">Type in another language</string>
+    <string name="keyboard_as_spoken">As spoken</string>
     <string name="keyboard_hint">Tap and speak</string>
     <string name="keyboard_change_language">Change language</string>
     <string name="keyboard_speak">Speak</string>

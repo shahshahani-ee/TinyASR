@@ -48,6 +48,13 @@ interface Listener {
     /** [words] may still change, and are in place of the previous ones. */
     fun open(words: List<Word>): Boolean
 
+    /**
+     * Does with these words what takes longer, such as translating; more may arrive in the meantime. [last]: none will.
+     * Returns false when it can't take any more.
+     * @throws EngineException if it can't be done
+     */
+    suspend fun work(last: Boolean): Boolean = true
+
     /** Nothing more comes. */
     fun settle()
 }
@@ -62,12 +69,16 @@ class Patience(
     val skips: Boolean = false,
 )
 
-enum class DictationProblem { NO_MICROPHONE, FAILED }
+enum class DictationProblem { NO_MICROPHONE, FAILED, NOT_TRANSLATED }
+
+/** Recognizes speech until its source ends; [Native.listen]. */
+typealias Hear = (model: String, language: String, AudioSource, WordSink) -> Unit
 
 /** Hands what is said to a [Listener], one dictation at a time. Nothing that is heard is stored. Use from the main thread. */
 class Dictation(
     private val scope: CoroutineScope,
     private val patience: Patience = Patience(),
+    private val hear: Hear = NATIVE,
     private val openMic: (onSilenced: (Boolean) -> Unit) -> Mic,
 ) {
     private val _state = MutableStateFlow<Dictating?>(null)
@@ -111,6 +122,9 @@ class Dictation(
         @Volatile var stopping = false
         @Volatile var cancelled = false
 
+        /** The listener gave up. */
+        private var failed = false
+
         /** When the last word came, in samples. */
         @Volatile private var lastWordAt = 0L
         @Volatile private var samples = 0L
@@ -148,22 +162,42 @@ class Dictation(
                     heard.close()
                 }
                 for (words in heard) {
-                    if (cancelled) continue
-                    val taken =
-                        when (words) {
-                            is Heard.Settled -> listener.settled(words.words)
-                            is Heard.Open -> listener.open(words.words)
-                        }
-                    if (!taken) cancel()
+                    take(words)
+                    // all that has arrived by now
+                    while (true) take(heard.tryReceive().getOrNull() ?: break)
+                    work(last = false)
                 }
+                work(last = true)
             }
             if (cancelled) return
+            if (failed) problem = DictationProblem.NOT_TRANSLATED
             listener.settle()
             _problem.value = problem
             end()
             // words are missing after a failure: a message should not be sent like that
-            if (problem != DictationProblem.FAILED) afterwards()
+            if (problem == null || problem == DictationProblem.NO_MICROPHONE) afterwards()
             if (problem == null) onDone()
+        }
+
+        private fun take(words: Heard) {
+            if (cancelled || failed) return
+            val taken =
+                when (words) {
+                    is Heard.Settled -> listener.settled(words.words)
+                    is Heard.Open -> listener.open(words.words)
+                }
+            if (!taken) cancel()
+        }
+
+        private suspend fun work(last: Boolean) {
+            if (cancelled || failed) return
+            try {
+                if (!listener.work(last) && !cancelled) cancel()
+            } catch (e: EngineException) {
+                Log.e(TAG, "not translated", e)
+                failed = true
+                stopping = true
+            }
         }
 
         /** Whether the microphone worked to the end. */
@@ -220,7 +254,7 @@ class Dictation(
                     }
                 }
             return try {
-                Native.listen(model, language, source, sink)
+                hear(model, language, source, sink)
                 true
             } catch (_: CancellationException) {
                 true
@@ -233,12 +267,15 @@ class Dictation(
         }
     }
 
-    private companion object {
-        /** A tenth of a second at a time. */
-        const val BLOCK = SAMPLE_RATE / 10
+    companion object {
+        /** Loads the library only when it is called. */
+        val NATIVE: Hear = { model, language, source, sink -> Native.listen(model, language, source, sink) }
 
-        const val LEVELS = 64
-        const val SKIPPED_SHOWN = 10L * SAMPLE_RATE
-        val END = ShortArray(0)
+        /** A tenth of a second at a time. */
+        private const val BLOCK = SAMPLE_RATE / 10
+
+        private const val LEVELS = 64
+        private const val SKIPPED_SHOWN = 10L * SAMPLE_RATE
+        private val END = ShortArray(0)
     }
 }

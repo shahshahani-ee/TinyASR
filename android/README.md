@@ -22,6 +22,7 @@ the phone itself. The network is used only to download languages and, if you tur
 - **Voice keyboard**: speak instead of typing in any app. “Voice keyboard” above the languages leads through
   switching it on.
   It listens as soon as you switch to it, and your other keyboard comes back when you are done.
+  It can also type what you say in another language, translated on the phone.
 
 A note can be up to 3 hours long. Notes are not part of cloud backups; from Android 12 on they move along to a new
 phone.

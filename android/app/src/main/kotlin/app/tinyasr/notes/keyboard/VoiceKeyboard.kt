@@ -133,7 +133,9 @@ class VoiceKeyboard :
                 if (!goBack()) getSystemService<InputMethodManager>()!!.showInputMethodPicker()
             }
 
-            override fun setUp() = startActivity(Intent(this@VoiceKeyboard, KeyboardSetupActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            override fun setUp() = startActivity(KeyboardSetupActivity.intent(this@VoiceKeyboard))
+
+            override fun moreTranslations() = startActivity(KeyboardSetupActivity.intent(this@VoiceKeyboard, translation = true))
         }
 
     private fun afterSettling(key: () -> Unit) {
@@ -145,7 +147,19 @@ class VoiceKeyboard :
         val container = container
         val language = container.languages.run { catalog.languages.forKeyboard(container.keyboardLanguage.code.value, state.value) }
         if (language == null || !allowed || target.secret || container.recorder.state.value != null) return
-        container.dictation.start(container.languages.path(language), language, Typing(field, target.plain)) {
+        val typing = Typing(field, target.plain)
+        val listener =
+            when (val typed = container.typed(language, container.keyboardLanguage.target.code.value)) {
+                Typed.AsSpoken -> typing
+                // the panel says what is missing
+                is Typed.Impossible -> return
+                is Typed.Translated -> {
+                    val translation = container.translation
+                    if (!translation.state.value.ready(typed.direction)) return
+                    Interpreter(field, typing) { translation.translate(typed.direction, it) }
+                }
+            }
+        container.dictation.start(container.languages.path(language), language, listener) {
             if (visit.goesBack) goBack()
         }
     }
