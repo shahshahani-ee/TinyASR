@@ -18,8 +18,8 @@ rest. The result is a normal subtitle track (size, height and timing can be chan
 
 The layout, the menu and the keys follow PotPlayer's; the icons are its own. In a window the bars are always there. In full
 screen they hide while a video plays, and come back when the mouse is moved to the top or bottom edge. A double click
-plays or pauses, a single one does nothing, a right click shows the menu, and the middle button maximizes the
-window or gives it back its normal size.
+plays or pauses, a single one does nothing, a right click shows the menu, and the middle button switches
+between full screen and the size the window had.
 
 All keys are listed under Preferences (F5) > Keys. The most used: Space, arrows (5 s; Ctrl 30 s; Shift 1 min), Up/Down or
 the wheel for the volume, Enter for full screen, X/C/Z for the speed, D/F for single frames, [ and ] to repeat a part,
