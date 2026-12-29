@@ -10,6 +10,9 @@ plugins {
 
 val oldestAndroid = 26
 
+/** Phones (arm64) and the emulator (x86_64), and what Rust calls them. */
+val nativeTargets = mapOf("arm64-v8a" to "aarch64-linux-android", "x86_64" to "x86_64-linux-android")
+
 android {
     namespace = "app.tinyasr.notes"
     compileSdk = 37
@@ -19,8 +22,10 @@ android {
         applicationId = "app.tinyasr.notes"
         minSdk = oldestAndroid
         targetSdk = 37
-        versionCode = 7
-        versionName = "0.3.2"
+        versionCode = 8
+        versionName = "0.3.3"
+        // Libraries bring code for 32-bit phones too, which would let the app be installed where it can't run.
+        ndk { abiFilters += nativeTargets.keys }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -56,12 +61,14 @@ android {
 
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
-/** Builds the Rust library for the phones (arm64) and the emulator (x86_64). */
+/** Builds the Rust library for each of `nativeTargets`. */
 abstract class CargoBuild @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
     @get:Internal abstract val crate: DirectoryProperty
 
     @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val sources: ConfigurableFileCollection
+
+    @get:Input abstract val targets: MapProperty<String, String>
 
     @get:Input abstract val api: Property<Int>
 
@@ -78,7 +85,7 @@ abstract class CargoBuild @Inject constructor(private val exec: ExecOperations) 
         val clang = File(host, if (windows) "bin/clang.exe" else "bin/clang")
         val installed = File(System.getProperty("user.home"), if (windows) ".cargo/bin/cargo.exe" else ".cargo/bin/cargo")
         val cargo = if (installed.exists()) installed.path else "cargo"
-        for ((abi, target) in mapOf("arm64-v8a" to "aarch64-linux-android", "x86_64" to "x86_64-linux-android")) {
+        for ((abi, target) in targets.get()) {
             val name = target.uppercase().replace('-', '_')
             // 16 KB pages: Android 15 and later may use them
             val flags = "-Clink-arg=--target=$target${api.get()} -Clink-arg=-Wl,-z,max-page-size=16384"
@@ -121,6 +128,7 @@ val cargoBuild =
             shared.file("speech/assets/silero_vad.onnx.gz"),
             shared.file("speech/assets/tinypar.tpar.gz"),
         )
+        targets = nativeTargets
         api = oldestAndroid
         ndk = androidComponents.sdkComponents.ndkDirectory
         cargoTarget = nativeDir.dir("target")
