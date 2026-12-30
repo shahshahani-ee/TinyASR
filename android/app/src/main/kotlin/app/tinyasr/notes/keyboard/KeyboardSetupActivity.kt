@@ -38,7 +38,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -63,47 +62,99 @@ import app.tinyasr.notes.R
 import app.tinyasr.notes.TAG
 import app.tinyasr.notes.container
 import app.tinyasr.notes.language.Download
-import app.tinyasr.notes.ui.Frame
+import app.tinyasr.notes.ui.Glow
 import app.tinyasr.notes.ui.Gutter
 import app.tinyasr.notes.ui.LanguagesScreen
 import app.tinyasr.notes.ui.NotesTheme
-import app.tinyasr.notes.ui.SystemBars
+import app.tinyasr.notes.ui.Page
+import app.tinyasr.notes.ui.PaneMargin
 import app.tinyasr.notes.ui.Transcript
+import app.tinyasr.notes.ui.TranslationChoice
 import app.tinyasr.notes.ui.explanation
 import app.tinyasr.notes.ui.megabytes
 import app.tinyasr.notes.ui.percent
 
 /** Leads through what Android wants before a keyboard can be used, and is a place to try it. */
 class KeyboardSetupActivity : ComponentActivity() {
+    private var place by mutableStateOf(Place.STEPS)
+
+    /** Another app was in front of it. */
+    private var left = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        place = savedInstanceState?.getString(PLACE)?.let(Place::valueOf) ?: if (intent.wantsTranslation) Place.ONLY_TRANSLATION else Place.STEPS
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
-        setContent { NotesTheme { Surface(Modifier.fillMaxSize()) { Setup(container) } } }
+        setContent { NotesTheme { Glow(Modifier.fillMaxSize()) { Setup(container, place, onPlace = { if (place == Place.ONLY_TRANSLATION) finish() else place = it }) } } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        place =
+            when {
+                !intent.wantsTranslation -> Place.STEPS
+                // from the field for trying it, or from another app that should come back afterwards
+                !left && place != Place.ONLY_TRANSLATION -> Place.TRANSLATION
+                else -> Place.ONLY_TRANSLATION
+            }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        left = false
+    }
+
+    override fun onStop() {
+        left = true
+        super.onStop()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(PLACE, place.name)
+    }
+
+    companion object {
+        private const val PLACE = "place"
+        private const val TRANSLATION = "translation"
+        private val Intent.wantsTranslation get() = getBooleanExtra(TRANSLATION, false)
+
+        /** [translation]: only to choose into what is translated. */
+        fun intent(context: Context, translation: Boolean = false): Intent =
+            Intent(context, KeyboardSetupActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(TRANSLATION, translation)
+    }
+}
+
+/** ONLY_TRANSLATION: it was asked for in another app, and leads back there. */
+private enum class Place { STEPS, LANGUAGES, TRANSLATION, ONLY_TRANSLATION }
+
+@Composable
+private fun Setup(container: Container, place: Place, onPlace: (Place) -> Unit) {
+    val languages by container.languages.state.collectAsStateWithLifecycle()
+    val code by container.keyboardLanguage.code.collectAsStateWithLifecycle()
+    val spoken = container.languages.catalog.languages.forKeyboard(code, languages)
+    val back = { onPlace(Place.STEPS) }
+    if (place != Place.STEPS) BackHandler(onBack = back)
+    when (place) {
+        Place.STEPS -> Steps(container, onLanguages = { onPlace(Place.LANGUAGES) }, onTranslation = { onPlace(Place.TRANSLATION) })
+        Place.LANGUAGES ->
+            LanguagesScreen(
+                languages = container.languages,
+                chosen = spoken,
+                onChoose = {
+                    container.keyboardLanguage.choose(it)
+                    container.languages.download(it)
+                    back()
+                },
+                onBack = back,
+            )
+        Place.TRANSLATION, Place.ONLY_TRANSLATION -> TranslationChoice(container, container.keyboardLanguage.target, spoken?.code, canStop = true, onBack = back)
     }
 }
 
 @Composable
-private fun Setup(container: Container) {
-    var choosing by rememberSaveable { mutableStateOf(false) }
-    val languages by container.languages.state.collectAsStateWithLifecycle()
-    val code by container.keyboardLanguage.code.collectAsStateWithLifecycle()
-    if (!choosing) return Steps(container, onLanguages = { choosing = true })
-    BackHandler { choosing = false }
-    LanguagesScreen(
-        languages = container.languages,
-        chosen = container.languages.catalog.languages.forKeyboard(code, languages),
-        onChoose = {
-            container.keyboardLanguage.choose(it)
-            container.languages.download(it)
-            choosing = false
-        },
-        onBack = { choosing = false },
-    )
-}
-
-@Composable
-private fun Steps(container: Container, onLanguages: () -> Unit) {
+private fun Steps(container: Container, onLanguages: () -> Unit, onTranslation: () -> Unit) {
     val context = LocalContext.current
     var allowed by remember { mutableStateOf(context.mayRecord()) }
     var enabled by remember { mutableStateOf(context.keyboardEnabled()) }
@@ -113,23 +164,23 @@ private fun Steps(container: Container, onLanguages: () -> Unit) {
         enabled = context.keyboardEnabled()
         onPauseOrDispose {}
     }
-    SystemBars(frameAbove = false, frameBelow = false)
-    Column(
-        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = Gutter, vertical = 20.dp),
-    ) {
-        Text(stringResource(R.string.keyboard_name), Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall)
-        Text(
-            stringResource(R.string.keyboard_about),
-            Modifier.padding(top = 8.dp, bottom = 16.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        val language = languageStep(container, onLanguages)
-        MicrophoneStep(allowed, current = language) { allowed = it }
-        Step(3, stringResource(R.string.keyboard_step_enable), stringResource(R.string.keyboard_step_enable_text), enabled) {
-            StepButton(stringResource(R.string.keyboard_enable), main = language && allowed) { context.open(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
+    Page(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(vertical = PaneMargin)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Gutter)) {
+            Text(stringResource(R.string.keyboard_name), Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall)
+            Text(
+                stringResource(R.string.keyboard_about),
+                Modifier.padding(top = 8.dp, bottom = 16.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            val language = languageStep(container, onLanguages)
+            if (language) TextButton(onTranslation, Modifier.padding(start = 32.dp)) { Text(stringResource(R.string.keyboard_translate)) }
+            MicrophoneStep(allowed, current = language) { allowed = it }
+            Step(3, stringResource(R.string.keyboard_step_enable), stringResource(R.string.keyboard_step_enable_text), enabled) {
+                StepButton(stringResource(R.string.keyboard_enable), main = language && allowed) { context.open(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
+            }
+            if (language && allowed && enabled) TryIt()
         }
-        if (language && allowed && enabled) TryIt()
     }
 }
 
@@ -207,13 +258,13 @@ private fun Step(number: Int, title: String, text: String, done: Boolean, action
     }
 }
 
-/** In coral when it is what to do next. */
+/** Filled when it is what to do next. */
 @Composable
 private fun StepButton(text: String, main: Boolean, onClick: () -> Unit) =
     Button(
         onClick,
         Modifier.padding(top = 8.dp),
-        colors = if (main) ButtonDefaults.buttonColors(containerColor = Frame.Coral, contentColor = Frame.OnCoral) else ButtonDefaults.filledTonalButtonColors(),
+        colors = if (main) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) else ButtonDefaults.filledTonalButtonColors(),
     ) { Text(text) }
 
 private fun Context.mayRecord() = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED

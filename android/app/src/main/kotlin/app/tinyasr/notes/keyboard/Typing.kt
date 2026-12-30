@@ -26,7 +26,7 @@ interface Field {
  *
  * [plain]: for searches and addresses, where a sentence doesn't end in a full stop.
  */
-class Typing(private val field: Field, private val plain: Boolean = false) {
+class Typing(private val field: Field, private val plain: Boolean = false) : Listener {
     private var shown = ""
     private var lead = ""
 
@@ -36,7 +36,7 @@ class Typing(private val field: Field, private val plain: Boolean = false) {
     /** The field takes text but doesn't tell what is in it (terminals, games). */
     private var blind: Boolean? = null
 
-    fun settled(words: List<Word>): Boolean {
+    override fun settled(words: List<Word>): Boolean {
         if (!intact()) return false
         val spoken = words.filterNot { it.isBreak }
         if (spoken.isEmpty()) return true
@@ -49,7 +49,7 @@ class Typing(private val field: Field, private val plain: Boolean = false) {
         return true
     }
 
-    fun open(words: List<Word>): Boolean {
+    override fun open(words: List<Word>): Boolean {
         if (!intact()) return false
         val spoken = words.filterNot { it.isBreak }
         if (shown.isEmpty()) {
@@ -64,7 +64,7 @@ class Typing(private val field: Field, private val plain: Boolean = false) {
     }
 
     /** Leaves what is there as it is; nothing more comes. */
-    fun settle() {
+    override fun settle() {
         if (shown.isNotEmpty() && intact()) {
             // dots only say that more is expected
             val text = shown.trimEnd('…', '.')

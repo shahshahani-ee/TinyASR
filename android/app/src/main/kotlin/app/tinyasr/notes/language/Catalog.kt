@@ -9,7 +9,7 @@ import kotlinx.serialization.json.Json
 data class Catalog(val commit: String, val models: List<Model>) {
     /** [bytes]: size of the download (gzip); [blob]: its git blob hash. */
     @Serializable
-    data class Model(val id: String, val bytes: Long, val blob: String, val langs: List<Lang>)
+    data class Model(val id: String, val bytes: Long, val blob: String, val langs: List<Lang> = emptyList())
 
     @Serializable
     data class Lang(val code: String, val name: String, val native: String, val variant: String? = null)

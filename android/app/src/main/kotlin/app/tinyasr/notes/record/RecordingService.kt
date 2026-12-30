@@ -92,7 +92,7 @@ class RecordingService : LifecycleService() {
         val builder =
             NotificationCompat.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_mic)
-                .setColor(getColor(R.color.coral))
+                .setColor(getColor(R.color.accent))
                 .setContentTitle(getString(title))
                 .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE))
                 .setCategory(NotificationCompat.CATEGORY_SERVICE)

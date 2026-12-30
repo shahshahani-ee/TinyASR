@@ -8,6 +8,7 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.inputmethodservice.InputMethodService
 import android.os.Build
+import android.os.SystemClock
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
@@ -43,7 +44,10 @@ data class Target(
     val customAction: Int? = null,
 )
 
-/** Types what is said into any app. It listens only after a tap on its microphone, and only while it is visible. */
+/**
+ * Types what is said into any app, and only listens while it is visible: at once when somebody has just switched to
+ * it, and then their other keyboard comes back; otherwise after a tap on its microphone.
+ */
 class VoiceKeyboard :
     InputMethodService(),
     LifecycleOwner,
@@ -55,6 +59,8 @@ class VoiceKeyboard :
 
     private var target by mutableStateOf(Target())
     private var allowed by mutableStateOf(false)
+
+    private lateinit var visit: Visit
 
     /** What tells one field from another. */
     private var identity: List<Any?> = emptyList()
@@ -85,6 +91,7 @@ class VoiceKeyboard :
     override fun onCreate() {
         super.onCreate()
         savedState.performRestore(null)
+        visit = Visit(SystemClock.elapsedRealtime())
         lifecycleRegistry.currentState = Lifecycle.State.CREATED
         ContextCompat.registerReceiver(this, screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
     }
@@ -98,8 +105,8 @@ class VoiceKeyboard :
         }
         // from Android 15 on the keyboard reaches behind the bar by itself
         @Suppress("DEPRECATION")
-        window.navigationBarColor = getColor(R.color.frame)
-        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = false
+        window.navigationBarColor = getColor(R.color.ground)
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = resources.getBoolean(R.bool.day)
         return ComposeView(this).apply {
             setContent { NotesTheme { KeyboardPanel(container, target, allowed, keys) } }
         }
@@ -123,11 +130,12 @@ class VoiceKeyboard :
 
             override fun otherKeyboard() {
                 container.dictation.cancel()
-                val switched = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && switchToPreviousInputMethod()
-                if (!switched) getSystemService<InputMethodManager>()!!.showInputMethodPicker()
+                if (!goBack()) getSystemService<InputMethodManager>()!!.showInputMethodPicker()
             }
 
-            override fun setUp() = startActivity(Intent(this@VoiceKeyboard, KeyboardSetupActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            override fun setUp() = startActivity(KeyboardSetupActivity.intent(this@VoiceKeyboard))
+
+            override fun moreTranslations() = startActivity(KeyboardSetupActivity.intent(this@VoiceKeyboard, translation = true))
         }
 
     private fun afterSettling(key: () -> Unit) {
@@ -139,8 +147,25 @@ class VoiceKeyboard :
         val container = container
         val language = container.languages.run { catalog.languages.forKeyboard(container.keyboardLanguage.code.value, state.value) }
         if (language == null || !allowed || target.secret || container.recorder.state.value != null) return
-        container.dictation.start(container.languages.path(language), language, Typing(field, target.plain))
+        val typing = Typing(field, target.plain)
+        val listener =
+            when (val typed = container.typed(language, container.keyboardLanguage.target.code.value)) {
+                Typed.AsSpoken -> typing
+                // the panel says what is missing
+                is Typed.Impossible -> return
+                is Typed.Translated -> {
+                    val translation = container.translation
+                    if (!translation.state.value.ready(typed.direction)) return
+                    Interpreter(field, typing) { translation.translate(typed.direction, it) }
+                }
+            }
+        container.dictation.start(container.languages.path(language), language, listener) {
+            if (visit.goesBack) goBack()
+        }
     }
+
+    /** Whether there was another keyboard to go back to. */
+    private fun goBack() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && switchToPreviousInputMethod()
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
@@ -151,9 +176,11 @@ class VoiceKeyboard :
         if (now != identity || target.secret) container.dictation.cancel()
         identity = now
         lifecycleRegistry.currentState = Lifecycle.State.RESUMED
+        if (visit.shown(SystemClock.elapsedRealtime())) startListening()
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        visit.hidden()
         container.dictation.cancel()
         super.onFinishInputView(finishingInput)
         lifecycleRegistry.currentState = Lifecycle.State.CREATED

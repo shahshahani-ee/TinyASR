@@ -19,11 +19,12 @@ fun duration(ms: Long): String {
 
 fun day(epochMs: Long): LocalDate = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalDate()
 
-/** "Today", "Yesterday", "Mon, 7 December", or with the year if it is another one. */
+/** "Today", "Yesterday", "Tomorrow", "Mon, 7 December", or with the year if it is another one. */
 fun dayName(context: Context, day: LocalDate, today: LocalDate = LocalDate.now()): String =
     when (day) {
         today -> context.getString(R.string.today)
         today.minusDays(1) -> context.getString(R.string.yesterday)
+        today.plusDays(1) -> context.getString(R.string.tomorrow)
         else -> {
             val parts = if (day.year == today.year) "EEEdMMMM" else "dMMMMy"
             day.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), parts)))
@@ -32,6 +33,8 @@ fun dayName(context: Context, day: LocalDate, today: LocalDate = LocalDate.now()
 
 fun time(context: Context, epochMs: Long): String = DateFormat.getTimeFormat(context).format(Date(epochMs))
 
-val Catalog.Model.megabytes get() = ((bytes + 500_000) / 1_000_000).toInt()
+val Catalog.Model.megabytes get() = megabytes(bytes)
+
+fun megabytes(bytes: Long): Int = ((bytes + 500_000) / 1_000_000).toInt()
 
 fun percent(share: Float) = (share * 100).toInt()

@@ -1,12 +1,20 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- Only to download languages. -->
+    <!-- To download languages and, only if somebody turns it on, to ask an AI about notes. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <!-- Captions of what the phone plays, which has to be allowed each time, and in a window over other apps. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- Reminders at the minute they were asked for: allowed without a question from Android 13 on for apps that remind. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <uses-feature android:name="android.hardware.microphone" />
 
@@ -31,24 +39,44 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- In the share menu of other apps: voice messages, other sound, and what is said in a video. -->
+        <activity
+            android:name=".record.ShareActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="application/ogg" />
+            </intent-filter>
+        </activity>
         <service
             android:name=".record.RecordingService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
-        <!-- The voice keyboard has its own icon: Android wants it switched on in the phone's settings first. -->
+        <service
+            android:name=".captions.CaptionService"
+            android:exported="false"
+            android:foregroundServiceType="microphone|mediaProjection" />
+        <receiver android:name=".todo.ReminderReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
+        <!-- Opened from the languages, from the keyboard itself, and from Android's keyboard settings, which need it exported. -->
         <activity
             android:name=".keyboard.KeyboardSetupActivity"
             android:exported="true"
-            android:icon="@mipmap/ic_keyboard_launcher"
             android:label="@string/keyboard_name"
             android:launchMode="singleTask"
             android:taskAffinity="${applicationId}.keyboard"
-            android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:windowSoftInputMode="adjustResize" />
         <service
             android:name=".keyboard.VoiceKeyboard"
             android:exported="true"

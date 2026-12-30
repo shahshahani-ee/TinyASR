@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -44,6 +47,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +59,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -80,6 +85,8 @@ import app.tinyasr.notes.note.Note
 import app.tinyasr.notes.note.NoteStatus
 import app.tinyasr.notes.note.Titles
 import app.tinyasr.notes.record.Writing
+import app.tinyasr.notes.todo.Reminders
+import app.tinyasr.notes.todo.Todo
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -94,7 +101,7 @@ import kotlinx.coroutines.launch
 /** A note and its paragraphs, each word with its place in the paragraph. */
 data class NoteContent(val note: Note, val paragraphs: List<List<Placed>>)
 
-class NoteModel(private val id: Long, private val container: Container, context: Context = container.context) : ViewModel() {
+class NoteModel(private val id: Long, private val container: Container, at: Long? = null, context: Context = container.context) : ViewModel() {
     val content =
         container.notes
             .watch(id)
@@ -102,10 +109,19 @@ class NoteModel(private val id: Long, private val container: Container, context:
             .map { note -> NoteContent(note, Words.paragraphs(Words.decode(note.words)).map(Words::place)) }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val todos = container.todos.watch(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val writing = container.transcriber.state.map { it[id] }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val recording = container.recorder.state
     val player = Player(context, { container.notes.audio(id) }, viewModelScope)
     val audio: File get() = container.notes.audio(id)
+
+    /** Where to go in the recording as soon as it is shown; once. */
+    var goTo by mutableStateOf(at)
+        private set
+
+    fun went() {
+        goTo = null
+    }
 
     fun languageName(code: String) = container.languages.catalog.language(code)?.name ?: code
 
@@ -116,9 +132,13 @@ class NoteModel(private val id: Long, private val container: Container, context:
     private var unsavedTitle: String? = null
     private var saving: Job? = null
 
+    /** The text has changed since its reminders and lists were looked for. */
+    private var edited = false
+
     fun edit(text: String) {
         draft = text
         unsavedText = text
+        edited = true
         saveSoon()
     }
 
@@ -128,7 +148,7 @@ class NoteModel(private val id: Long, private val container: Container, context:
     }
 
     fun finishEditing() {
-        flush()
+        close()
         draft = null
     }
 
@@ -150,8 +170,16 @@ class NoteModel(private val id: Long, private val container: Container, context:
             }
     }
 
+    /** Somebody stops changing the note, at least for now. */
+    fun close() {
+        flush()
+        if (!edited) return
+        edited = false
+        store { container.notes.edited(id) }
+    }
+
     /** Stores what is not stored yet, also when the screen is gone before that is done. */
-    fun flush() {
+    private fun flush() {
         val text = unsavedText
         val title = unsavedTitle
         unsavedText = null
@@ -165,13 +193,32 @@ class NoteModel(private val id: Long, private val container: Container, context:
         }
     }
 
+    /** Looked at again whenever the screen comes back, because it is changed in the phone's settings. */
+    var remindersVisible by mutableStateOf(true)
+        private set
+
+    fun checkReminders() {
+        remindersVisible = container.reminders.visible
+        store { container.reminders.update() }
+    }
+
+    fun setDone(todo: Todo, done: Boolean) = store { container.todos.setDone(todo.id, done) }
+
+    fun remove(todos: List<Todo>, removed: Boolean = true) = store { container.todos.setRemoved(todos.map { it.id }, removed) }
+
+    fun setTime(todo: Todo, at: Long) = store { container.todos.setTime(todo.id, at) }
+
+    private fun store(work: suspend () -> Unit) {
+        container.scope.launch { container.storing(work) }
+    }
+
     fun writeDown() {
         val note = content.value?.note ?: return
         container.languages.catalog.language(note.language)?.let { container.transcriber.transcribe(id, it) }
     }
 
     override fun onCleared() {
-        flush()
+        close()
         player.release()
     }
 
@@ -181,18 +228,18 @@ class NoteModel(private val id: Long, private val container: Container, context:
 }
 
 @Composable
-fun NoteScreen(model: NoteModel, onBack: () -> Unit, onWriteAgain: () -> Unit, onDelete: () -> Unit) {
+fun NoteScreen(model: NoteModel, onBack: () -> Unit, onTranslate: () -> Unit, onWriteAgain: () -> Unit, onDelete: () -> Unit, onRemoved: (undo: () -> Unit) -> Unit) {
     val content by model.content.collectAsStateWithLifecycle()
     val writing by model.writing.collectAsStateWithLifecycle()
     val playback by model.player.state.collectAsStateWithLifecycle()
     val recording by model.recording.collectAsStateWithLifecycle()
     val draft = model.draft
     val context = LocalContext.current
-    SystemBars(frameAbove = false, frameBelow = true)
     BackHandler(draft != null, model::finishEditing)
     LifecycleStartEffect(model) {
+        model.checkReminders()
         onStopOrDispose {
-            model.flush()
+            model.close()
             model.player.pause()
         }
     }
@@ -214,7 +261,8 @@ fun NoteScreen(model: NoteModel, onBack: () -> Unit, onWriteAgain: () -> Unit, o
                     IconButton({ model.startEditing(note.text) }) { Icon(Icons.Default.Edit, stringResource(R.string.edit_text)) }
                 }
                 if (written) {
-                    IconButton({ context.shareText(note) }) { Icon(Icons.Default.Share, stringResource(R.string.share_text)) }
+                    IconButton(onTranslate) { Icon(painterResource(R.drawable.ic_translate), stringResource(R.string.translate)) }
+                    IconButton({ context.shareText(note.title, note.text) }) { Icon(Icons.Default.Share, stringResource(R.string.share_text)) }
                 }
                 NoteMenu(
                     onCopy = if (written) ({ context.copy(note.text) }) else null,
@@ -225,28 +273,58 @@ fun NoteScreen(model: NoteModel, onBack: () -> Unit, onWriteAgain: () -> Unit, o
             }
         }
         if (draft != null) {
-            BasicTextField(
-                value = draft,
-                onValueChange = model::edit,
-                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = Gutter, vertical = 12.dp),
-                textStyle = Transcript.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            )
+            Page(Modifier.weight(1f).navigationBarsPadding().padding(bottom = PaneMargin)) {
+                BasicTextField(
+                    value = draft,
+                    onValueChange = model::edit,
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Gutter),
+                    textStyle = Transcript.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                )
+            }
         } else {
-            Transcript(shown, playback, writing, model, Modifier.weight(1f))
+            Page(Modifier.weight(1f)) { Transcript(shown, playback, writing, model, onRemoved, Modifier.fillMaxSize()) }
             Dock { PlayerControls(playback, note.durationMs, model.player, enabled = recording == null) }
         }
     }
 }
 
 @Composable
-private fun Transcript(content: NoteContent, playback: Playback, writing: Writing?, model: NoteModel, modifier: Modifier) {
+private fun Transcript(content: NoteContent, playback: Playback, writing: Writing?, model: NoteModel, onRemoved: (undo: () -> Unit) -> Unit, modifier: Modifier) {
+    val todos by model.todos.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val actions =
+        TodoActions(
+            onDone = model::setDone,
+            onRemove = {
+                model.remove(it)
+                onRemoved { model.remove(it, removed = false) }
+            },
+            onTime = model::setTime,
+            onAllow = { context.startActivity(Reminders.settings(context)) },
+        )
+    val list = rememberLazyListState()
+    // first the paragraph, which then brings the very word into view: at once, each would stop the other
+    var there by remember { mutableStateOf(false) }
+    LaunchedEffect(model) {
+        val at = model.goTo ?: return@LaunchedEffect
+        val paragraph = content.paragraphs.indexOfLast { it.first().word.start * 10L <= at }
+        if (paragraph < 0) return@LaunchedEffect model.went()
+        model.player.seek(at)
+        list.scrollToItem(paragraph + if (todos.isEmpty()) 2 else 3)
+        there = true
+    }
     val now = if (playback.started) (playback.positionMs / 10).toInt() else null
-    LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(start = Gutter, end = Gutter, bottom = 24.dp)) {
+    LazyColumn(modifier.fillMaxWidth(), list, contentPadding = PaddingValues(start = Gutter, end = Gutter, top = Gutter, bottom = 24.dp)) {
         item(key = "head") { Head(content.note, model) }
         item(key = "state") { State(content.note, writing, model::writeDown) }
-        itemsIndexed(content.paragraphs) { _, paragraph -> Paragraph(paragraph, now, model.player::seek) }
+        if (todos.isNotEmpty()) item(key = "todos") { Todos(todos, model.remindersVisible, actions) }
+        // with keys, the place stays when reminders appear above
+        itemsIndexed(content.paragraphs, key = { i, _ -> i }) { i, paragraph ->
+            val goTo = model.goTo?.takeIf { at -> there && i == content.paragraphs.indexOfLast { it.first().word.start * 10L <= at } }
+            Paragraph(paragraph, now, model.player::seek, goTo, model::went)
+        }
     }
 }
 
@@ -310,9 +388,10 @@ private fun State(note: Note, writing: Writing?, onWriteDown: () -> Unit) {
     }
 }
 
-/** Marks the word being played; a tap on a word goes there. */
+/** Marks the word being played; a tap on a word goes there. What is said at [goTo] is brought into view. */
 @Composable
-private fun Paragraph(words: List<Placed>, now: Int?, onSeek: (Long) -> Unit) {
+private fun Paragraph(words: List<Placed>, now: Int?, onSeek: (Long) -> Unit, goTo: Long?, onWent: () -> Unit) {
+    val density = LocalDensity.current
     val first = words.first().word.start
     val last = words.last().word.end
     // only the paragraph being played is drawn again and again
@@ -328,11 +407,23 @@ private fun Paragraph(words: List<Placed>, now: Int?, onSeek: (Long) -> Unit) {
         }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val seek by rememberUpdatedState(onSeek)
+    val view = remember { BringIntoViewRequester() }
+    LaunchedEffect(goTo, layout != null) {
+        val shown = layout ?: return@LaunchedEffect
+        val word = words.lastOrNull { it.word.start * 10L <= (goTo ?: return@LaunchedEffect) } ?: return@LaunchedEffect
+        try {
+            view.bringIntoView(shown.getBoundingBox(word.from).inflate(with(density) { AROUND.toPx() }))
+        } finally {
+            // also if somebody scrolled meanwhile: then that is where they want to be
+            onWent()
+        }
+    }
     Text(
         text,
         Modifier
             .fillMaxWidth()
             .padding(bottom = 16.dp)
+            .bringIntoViewRequester(view)
             .pointerInput(words) {
                 detectTapGestures { at ->
                     val offset = layout?.getOffsetForPosition(at) ?: return@detectTapGestures
@@ -344,9 +435,12 @@ private fun Paragraph(words: List<Placed>, now: Int?, onSeek: (Long) -> Unit) {
     )
 }
 
+/** How much is to be seen around the word that is gone to. */
+private val AROUND = 96.dp
+
 @Composable
 private fun PlayerControls(playback: Playback, durationMs: Long, player: Player, enabled: Boolean) {
-    if (playback.broken) return Text(stringResource(R.string.cannot_play), color = Frame.SoftText)
+    if (playback.broken) return Text(stringResource(R.string.cannot_play), color = MaterialTheme.colorScheme.onSurfaceVariant)
     // while dragging, the position follows the finger and not the player
     var dragged by remember { mutableStateOf<Float?>(null) }
     val length = durationMs.coerceAtLeast(1).toFloat()
@@ -372,12 +466,12 @@ private fun PlayerControls(playback: Playback, durationMs: Long, player: Player,
                     dragged = null
                 },
                 valueRange = 0f..length,
-                colors = SliderDefaults.colors(thumbColor = Frame.Coral, activeTrackColor = Frame.Coral, inactiveTrackColor = Frame.Line),
+                colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary, inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant),
             )
             Row {
-                Text(duration(position.toLong()), color = Frame.SoftText, style = digits)
+                Text(duration(position.toLong()), color = MaterialTheme.colorScheme.onSurfaceVariant, style = digits)
                 Spacer(Modifier.weight(1f))
-                Text(duration(durationMs), color = Frame.SoftText, style = digits)
+                Text(duration(durationMs), color = MaterialTheme.colorScheme.onSurfaceVariant, style = digits)
             }
         }
         val speed = if (playback.speed % 1 == 0f) playback.speed.toInt().toString() else playback.speed.toString()
@@ -385,7 +479,7 @@ private fun PlayerControls(playback: Playback, durationMs: Long, player: Player,
         TextButton(
             player::nextSpeed,
             Modifier.padding(start = 8.dp).size(width = 56.dp, height = 48.dp).semantics { contentDescription = description },
-            colors = ButtonDefaults.textButtonColors(contentColor = Frame.Text),
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
             contentPadding = PaddingValues(0.dp),
         ) { Text("$speed×") }
     }
@@ -415,10 +509,10 @@ private fun NoteMenu(onCopy: (() -> Unit)?, onShareAudio: () -> Unit, onWriteAga
 private fun Context.copy(text: String) =
     getSystemService<ClipboardManager>()!!.setPrimaryClip(ClipData.newPlainText(getString(R.string.app_name), text))
 
-private fun Context.shareText(note: Note) =
+internal fun Context.shareText(title: String?, text: String) =
     share(
-        Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, listOfNotNull(note.title, note.text).joinToString("\n\n")).apply {
-            note.title?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
+        Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, listOfNotNull(title, text).joinToString("\n\n")).apply {
+            title?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
         },
     )
 

@@ -1,4 +1,9 @@
 <resources>
+    <!-- the icon -->
     <color name="frame">#1B1F4B</color>
-    <color name="coral">#FF8A70</color>
+    <!-- notifications -->
+    <color name="accent">#8B1F7C</color>
+    <!-- the background of ui/Theme.kt, where Android draws it -->
+    <color name="ground">#F3EAFA</color>
+    <bool name="day">true</bool>
 </resources>

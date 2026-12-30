@@ -214,7 +214,12 @@ dependencies = [
  "flate2",
  "jni",
  "tinyasr",
+ "tinytranslate",
 ]
+
+[[package]]
+name = "tinytranslate"
+version = "0.2.0"
 
 [[package]]
 name = "unicode-ident"

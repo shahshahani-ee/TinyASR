@@ -25,7 +25,7 @@ interface WordSink {
 }
 
 /**
- * tinyasr (native/src/lib.rs). A model is given by the path of its file and stays loaded until another one is used or
+ * tinyasr and tinytranslate (native/src/lib.rs). A model is given by the path of its file and stays loaded until another one is used or
  * [unload] is called. Everything here blocks, and throws [EngineException] or whatever the source or sink threw.
  */
 object Native {
@@ -35,7 +35,7 @@ object Native {
 
     @JvmStatic external fun load(model: String)
 
-    /** Frees the model once nothing uses it any more. */
+    /** Frees the models once nothing uses it any more. */
     @JvmStatic external fun unload()
 
     /** Recognizes live audio, telling words while they are spoken. */
@@ -43,4 +43,10 @@ object Native {
 
     /** Recognizes a finished recording, more accurately than [listen]. */
     @JvmStatic external fun transcribe(model: String, language: String, source: AudioSource, sink: WordSink)
+
+    /**
+     * [text] in another language, with the packs [from] and [to] in [folder]. [locale] says how that language is written.
+     * One translation at a time; others wait.
+     */
+    @JvmStatic external fun translate(folder: String, from: String, to: String, locale: String, text: String): String
 }

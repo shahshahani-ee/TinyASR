@@ -4,12 +4,15 @@
     <!-- list -->
     <string name="notes">Notes</string>
     <string name="search_notes">Search notes</string>
+    <string name="close_search">Close search</string>
     <string name="clear_search">Clear search</string>
     <string name="empty_title">Say what\'s on your mind</string>
-    <string name="empty_text">Tap + and speak – your notes are written down and kept here. Everything happens on this phone – your voice is never sent anywhere.</string>
+    <string name="empty_text">Tap + and speak – your notes are written down and kept here. That happens on this phone – your voice is never sent anywhere.</string>
     <string name="nothing_found">No note contains “%1$s”.</string>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="day_and_time">%1$s, %2$s</string>
     <string name="untitled">Note without words</string>
     <string name="new_note">New note</string>
     <string name="note_deleted">Note deleted</string>
@@ -45,6 +48,18 @@
     <string name="cut_short_space">The recording ended because this phone is almost full. Everything until then is saved.</string>
     <string name="cut_short_longest">A note can be up to 3 hours long. This one is saved – start a new one to go on.</string>
     <string name="not_stored">This phone is full, so that couldn\'t be saved. Free some space, then open Tiny Notes again.</string>
+    <plurals name="shared_language">
+        <item quantity="one">Which language is spoken?</item>
+        <item quantity="other">Which language is spoken in these %1$d?</item>
+    </plurals>
+    <plurals name="shared_reading">
+        <item quantity="one">Reading the recording…</item>
+        <item quantity="other">Reading %1$d recordings…</item>
+    </plurals>
+    <string name="shared_languages">Language spoken in the recording</string>
+    <string name="shared_unreadable">There\'s no sound in it that this phone can read. If it\'s a voice message, play it once in the other app, then share it again.</string>
+    <string name="shared_no_space">This phone is almost full, so what you shared couldn\'t be saved completely. Free some space and share it again.</string>
+    <string name="shared_longest">A note can be up to 3 hours long. The rest of what you shared was left out.</string>
     <string name="no_microphone">The microphone isn\'t available. Another app may be using it – close it and try again.</string>
     <string name="microphone_needed">Tiny Notes needs the microphone to hear you.</string>
     <string name="open_settings">Settings</string>
@@ -72,6 +87,90 @@
     <string name="writing_no_language">The language couldn\'t be downloaded. Your recording is safe – check your connection and try again.</string>
     <string name="writing_failed">The recording couldn\'t be written down. It\'s safe and can be played. Try again, or remove the language and download it again.</string>
 
+    <!-- reminders and lists -->
+    <string name="reminders">Reminders</string>
+    <string name="reminder">Reminder</string>
+    <string name="reminder_done">Done</string>
+    <string name="reminder_later">In 10 minutes</string>
+    <string name="reminder_set_time">Set a time</string>
+    <string name="reminder_time">Remind me at</string>
+    <string name="reminder_passed">%1$s – passed</string>
+    <string name="reminders_hidden">Notifications are off, so you won\'t be reminded.</string>
+    <string name="reminders_allow">Turn on notifications</string>
+    <string name="remove_reminder">Remove reminder</string>
+    <string name="remove_list">Remove list</string>
+    <string name="removed">Removed</string>
+    <string name="next">Next</string>
+
+    <!-- asking about notes -->
+    <string name="ask_title">Ask your notes</string>
+    <string name="ask_about">The answer comes with what you said, and a tap leads to that moment of the recording.</string>
+    <string name="ask_example_promise">What did I promise, and to whom?</string>
+    <string name="ask_example_week">What was on my mind this week?</string>
+    <string name="ask_example_open">What did I want to do but never mentioned again?</string>
+    <string name="ask_hint">Your question</string>
+    <string name="ask_send">Ask</string>
+    <string name="ask_this">Ask your notes: “%1$s”</string>
+    <string name="ask_asking">Looking through your notes…</string>
+    <string name="ask_stop">Stop</string>
+    <string name="ask_again">Try again</string>
+    <string name="ask_settings">AI settings</string>
+    <string name="ask_show_notes">show the notes</string>
+    <string name="ask_hide_notes">hide the notes</string>
+    <plurals name="ask_sent">
+        <item quantity="one">Text from %1$d note was sent to %2$s</item>
+        <item quantity="other">Text from %1$d notes was sent to %2$s</item>
+    </plurals>
+
+    <string name="ask_setup_about">Ask a question, and an AI on the internet answers it from your notes, with links to where you said it. You need a key from an AI provider and pay them directly, usually a few cents or less per question.</string>
+    <string name="ask_anthropic">Anthropic</string>
+    <string name="ask_anthropic_hint">Claude. Create a key at platform.claude.com. The suggested model requires that Anthropic keeps requests for 30 days.</string>
+    <string name="ask_openai">OpenAI, OpenRouter and others</string>
+    <string name="ask_openai_hint">Any server that speaks like OpenAI’s.</string>
+    <string name="ask_gemini">Google Gemini</string>
+    <string name="ask_gemini_hint">Create a key at aistudio.google.com. With free keys, Google may use what is sent to improve its products.</string>
+    <string name="ask_google">Google</string>
+    <string name="ask_provider">the provider</string>
+    <string name="ask_address">Server address</string>
+    <string name="ask_key">Key</string>
+    <string name="ask_key_about">Stored encrypted, on this phone only.</string>
+    <string name="ask_key_kept">Saved, ends in %1$s. Leave this empty to keep it.</string>
+    <string name="ask_key_kept_short">Saved. Leave this empty to keep it.</string>
+    <string name="ask_model">Model</string>
+    <string name="ask_models">Choose from a list</string>
+    <string name="ask_search_models">Search models</string>
+    <string name="ask_privacy_title">What goes to %1$s</string>
+    <string name="ask_privacy_text">Each question you ask, your last questions and answers, and the text of your notes with their titles and times: all of them up to about 20 pages, beyond that those that fit best and the newest. Never your recordings, and no notes before you ask. %1$s handles it under its own terms.</string>
+    <string name="ask_turn_on">Agree and turn on</string>
+    <string name="ask_save">Agree and save</string>
+    <string name="ask_checking">Checking…</string>
+    <string name="ask_turn_off">Turn off and delete the key</string>
+
+    <string name="ask_problem_said">The provider said: %1$s</string>
+    <string name="ask_problem_no_key">There is no key that can be used. Enter it in the AI settings.</string>
+    <string name="ask_problem_key_not_stored">This phone couldn\'t store the key safely. Restart the phone and try again.</string>
+    <string name="ask_problem_nothing_written">There is no note with text yet.</string>
+    <string name="ask_problem_bad_key">The provider didn\'t accept the key. Check that it\'s complete and belongs to the provider you chose.</string>
+    <string name="ask_problem_no_credit">Your account at the provider has no credit left. Add some there, or choose a free model.</string>
+    <string name="ask_problem_rate_limit">Too many requests in a short time. Wait a minute and try again.</string>
+    <string name="ask_problem_daily_limit">The free requests of today are used up. Try again tomorrow, or add credit at the provider.</string>
+    <string name="ask_problem_busy_shared">This free model is busy for everybody right now; your key is fine. Try again later, or choose another model.</string>
+    <string name="ask_problem_model_name">That isn\'t the name of a model. Choose one from the list.</string>
+    <string name="ask_problem_model">The provider has no model with this name. Choose one from the list.</string>
+    <string name="ask_problem_model_down">Nobody runs this model right now; your key is fine. Choose another one, or try again later.</string>
+    <string name="ask_problem_not_chat">This model can\'t write answers. Choose another one.</string>
+    <string name="ask_problem_data_policy">The privacy settings of your OpenRouter account don\'t allow this model. Change them on openrouter.ai, or choose another model.</string>
+    <string name="ask_problem_region">The provider doesn\'t serve your country. Choose another provider.</string>
+    <string name="ask_problem_address">The server address isn\'t right. It starts with https://, as in https://openrouter.ai/api/v1.</string>
+    <string name="ask_problem_request">The provider didn\'t understand the request. Check the model, or choose another one.</string>
+    <string name="ask_problem_too_long">Your notes are too long for this model. Choose one that takes longer texts.</string>
+    <string name="ask_problem_offline">The provider can\'t be reached. Check your connection and try again.</string>
+    <string name="ask_problem_slow">The provider took too long to answer. Try again.</string>
+    <string name="ask_problem_server">The provider has a problem right now; your key is fine. Try again later.</string>
+    <string name="ask_problem_refused">The model declined to answer. Ask in another way, or choose another model.</string>
+    <string name="ask_problem_empty">The model gave no usable answer. Try again, or choose a more capable model.</string>
+    <string name="ask_problem_unknown">That didn\'t work. Try again.</string>
+
     <!-- languages -->
     <string name="languages">Language you speak</string>
     <string name="write_again_title">Write down again in…</string>
@@ -93,18 +192,32 @@
     <string name="download_no_space">There isn\'t enough space on this phone. Free about 120 MB, then tap to try again.</string>
     <string name="download_storage">The phone couldn\'t store the download. Tap to try again.</string>
 
+    <!-- translation -->
+    <string name="translate">Translate</string>
+    <string name="translate_into">Translate into</string>
+    <string name="translated_into">Translated into %1$s. Choose another language</string>
+    <string name="translate_none">Don\'t translate</string>
+    <string name="translate_direction">%1$s → %2$s</string>
+    <string name="translate_needs">Translation needs a download once. Then it works offline, and nothing you say is sent anywhere.</string>
+    <string name="translate_choose">Choose the language you want to read this note in.</string>
+    <string name="translate_same">This note is already in %1$s.</string>
+    <string name="translate_impossible">What is said in this language can\'t be translated yet.</string>
+    <string name="translate_failed">The translation didn\'t work. Remove the language from the list and download it again.</string>
+    <string name="translate_remove_text">This removes the files for translating from and into %1$s. You can download them again at any time.</string>
+
     <!-- voice keyboard -->
     <string name="keyboard_name">Voice keyboard</string>
+    <string name="keyboard_short">Speak instead of typing, in any app</string>
     <string name="keyboard_about">Speak instead of typing, in any app. Everything happens on this phone – your voice is never stored or sent anywhere.</string>
     <string name="keyboard_step_language_text">It\'s downloaded once and then works offline.</string>
     <string name="keyboard_step_microphone">Allow the microphone</string>
-    <string name="keyboard_step_microphone_text">It listens only after you tap the microphone.</string>
+    <string name="keyboard_step_microphone_text">It listens when you switch to it or tap the microphone, and only while you see it.</string>
     <string name="keyboard_allow">Allow</string>
     <string name="keyboard_step_enable">Turn the keyboard on</string>
     <string name="keyboard_step_enable_text">In the list, turn on “Voice keyboard”. Android warns about every keyboard you add; this one keeps nothing you type or say.</string>
     <string name="keyboard_enable">Open the list</string>
     <string name="keyboard_step_try">Switch to it and try</string>
-    <string name="keyboard_step_try_text">Choose “Voice keyboard”, tap the field, then the microphone. In other apps, switch with the keyboard button at the bottom of the screen.</string>
+    <string name="keyboard_step_try_text">Tap the field, then the keyboard button at the bottom of the screen, and choose “Voice keyboard”. It listens at once. Tap stop when you\'re done, and your other keyboard comes back. It\'s the same in every app.</string>
     <string name="keyboard_choose">Choose keyboard</string>
     <string name="keyboard_try_field">Try it here</string>
     <string name="keyboard_set_up">Set up voice keyboard</string>
@@ -113,6 +226,9 @@
     <string name="keyboard_recording">Tiny Notes is recording a note. Stop it to speak here.</string>
     <string name="keyboard_finishing">Typing the last words…</string>
     <string name="keyboard_failed">That didn\'t work. Tap to try again, or download the language again in Tiny Notes.</string>
+    <string name="keyboard_not_translated">The translation didn\'t work. Tap to try again. If that doesn\'t help, remove the language and download it again.</string>
+    <string name="keyboard_translate">Type in another language</string>
+    <string name="keyboard_as_spoken">As spoken</string>
     <string name="keyboard_hint">Tap and speak</string>
     <string name="keyboard_change_language">Change language</string>
     <string name="keyboard_speak">Speak</string>
@@ -121,4 +237,36 @@
     <string name="keyboard_space">Space</string>
     <string name="keyboard_delete">Delete</string>
     <string name="keyboard_new_line">New line</string>
+
+    <!-- live captions -->
+    <string name="captions">Live captions</string>
+    <string name="captions_first_language">To write down what people say, Tiny Notes needs their language. It\'s downloaded once and then works offline.</string>
+    <string name="captions_languages">Language people speak</string>
+    <string name="captions_language">Language people speak: %1$s</string>
+    <string name="captions_listening">Listening. What people around you say appears here.</string>
+    <string name="captions_paused">Paused. Tap the microphone to go on.</string>
+    <string name="captions_microphone">Microphone</string>
+    <string name="captions_phone">Phone sound</string>
+    <string name="captions_both">Both</string>
+    <string name="captions_listening_phone">Listening to the phone. Play something, even with the volume at zero. What is said appears here.</string>
+    <string name="captions_allow">Tap the microphone to let Tiny Notes hear what this phone plays. Android asks each time; it speaks of the screen too, but only the sound is used.</string>
+    <string name="captions_phone_silent">No sound from the phone. If something is playing, that app doesn\'t let others hear it. Calls never do. Use the microphone and the loudspeaker for those.</string>
+    <string name="captions_no_phone">The sound of the phone can\'t be heard right now. Tap the microphone to try again.</string>
+    <string name="captions_no_both">The microphone or the sound of the phone isn\'t available. Another app may be using the microphone – close it, or choose “Phone sound”.</string>
+    <string name="captions_size">Size of the window</string>
+    <string name="captions_larger">Larger</string>
+    <string name="captions_smaller">Smaller</string>
+    <string name="captions_up">Move up</string>
+    <string name="captions_down">Move down</string>
+    <string name="captions_window">Small window over other apps</string>
+    <string name="captions_window_allow">To show captions over other apps, turn on “Appear on top” or “Display over other apps” for Tiny Notes on the next screen.</string>
+    <string name="captions_open">Open large captions</string>
+    <string name="captions_stop">Stop captions</string>
+    <string name="captions_private">Works offline. Nothing is recorded or kept.</string>
+    <string name="captions_go_on">Go on listening</string>
+    <string name="captions_skipped">This phone couldn\'t keep up for a moment, so some words are missing.</string>
+    <string name="captions_failed">The captions stopped working. Tap the microphone to try again. If that doesn\'t help, remove the language and download it again.</string>
+    <string name="captions_newest">Newest words</string>
+    <string name="text_smaller">Smaller text</string>
+    <string name="text_larger">Larger text</string>
 </resources>

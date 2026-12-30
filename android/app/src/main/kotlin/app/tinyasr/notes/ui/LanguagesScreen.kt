@@ -1,16 +1,15 @@
 package app.tinyasr.notes.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -34,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -56,20 +56,27 @@ val DownloadProblem.explanation
             DownloadProblem.STORAGE -> R.string.download_storage
         }
 
-/** Chooses the language of new notes, or ([again]) the one an existing note is written down in once more. */
+/** Chooses the language of new notes or of what [title] says, or ([again]) the one an existing note is written down in once more. */
 @Composable
-fun LanguagesScreen(languages: Languages, chosen: Language?, onChoose: (Language) -> Unit, onBack: () -> Unit, again: Boolean = false) {
+fun LanguagesScreen(
+    languages: Languages,
+    chosen: Language?,
+    onChoose: (Language) -> Unit,
+    onBack: () -> Unit,
+    again: Boolean = false,
+    title: Int = if (again) R.string.write_again_title else R.string.languages,
+    onKeyboard: (() -> Unit)? = null,
+) {
     val state by languages.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     var removing by remember { mutableStateOf<Language?>(null) }
     val found = remember(query) { languages.catalog.languages.filter { it.matches(query) } }
     val (here, others) = found.partition(state::installed)
-    SystemBars(frameAbove = false, frameBelow = false)
 
     Column(Modifier.fillMaxSize().imePadding()) {
         TopRow(onBack)
         Text(
-            stringResource(if (again) R.string.write_again_title else R.string.languages),
+            stringResource(title),
             Modifier.padding(horizontal = Gutter).semantics { heading() },
             style = MaterialTheme.typography.headlineSmall,
         )
@@ -82,13 +89,16 @@ fun LanguagesScreen(languages: Languages, chosen: Language?, onChoose: (Language
             )
         }
         SearchField(query, { query = it }, stringResource(R.string.search_languages), Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 16.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
-            val row = @Composable { language: Language ->
-                LanguageRow(language, state, language == chosen, { onChoose(language) }, { languages.cancel(language) }, { removing = language })
+        Page(Modifier.weight(1f).navigationBarsPadding().padding(bottom = PaneMargin)) {
+            LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
+                val row = @Composable { language: Language ->
+                    LanguageRow(language, state, language == chosen, { onChoose(language) }, { languages.cancel(language) }, { removing = language })
+                }
+                if (onKeyboard != null && query.isBlank()) item(key = "keyboard") { KeyboardRow(onKeyboard) }
+                group(R.string.on_this_phone, here, row)
+                group(R.string.to_download, others, row)
+                if (found.isEmpty()) item { Text(stringResource(R.string.no_language_found, query), Modifier.padding(Gutter)) }
             }
-            group(R.string.on_this_phone, here, row)
-            group(R.string.to_download, others, row)
-            if (found.isEmpty()) item { Text(stringResource(R.string.no_language_found, query), Modifier.padding(Gutter)) }
         }
     }
     removing?.let { language ->
@@ -100,6 +110,21 @@ fun LanguagesScreen(languages: Languages, chosen: Language?, onChoose: (Language
             },
             onKeep = { removing = null },
         )
+    }
+}
+
+/** The way to the voice keyboard, which has no icon of its own. */
+@Composable
+private fun KeyboardRow(onOpen: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen).heightIn(min = 64.dp).padding(horizontal = Gutter, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_keyboard), null, Modifier.padding(end = 16.dp), MaterialTheme.colorScheme.primary)
+        Column {
+            Text(stringResource(R.string.keyboard_name), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.keyboard_short), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 

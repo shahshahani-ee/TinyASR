@@ -13,20 +13,24 @@ enum class DownloadProblem { NETWORK, DAMAGED, NO_SPACE, STORAGE }
 
 class DownloadException(val problem: DownloadProblem, cause: Throwable? = null) : IOException(problem.name, cause)
 
-/** Language models on disk: downloading, checking and removing them. Blocks; call it off the main thread. */
+/** Language models on disk, in files ending in [suffix]: downloading, checking and removing them. Blocks; call it off the main thread. */
 class ModelStore(
     private val dir: File,
     private val baseUrl: String,
     private val retryPauseMs: Long = 1_000,
+    private val suffix: String = ".tzf",
 ) {
-    fun file(model: Catalog.Model) = File(dir, "${model.id}.tzf")
+    fun file(model: Catalog.Model) = File(dir, model.id + suffix)
 
     /** A model gets its final name only once complete, so being there is being usable. */
     fun installed(model: Catalog.Model) = file(model).isFile
 
     fun remove(model: Catalog.Model) {
         file(model).delete()
+        part(model).delete()
     }
+
+    private fun part(model: Catalog.Model) = File(dir, "${model.id}$suffix.gz.part")
 
     /**
      * Downloads, checks and unpacks [model]; a part left by an earlier try is continued. [progress] gets the bytes there
@@ -36,14 +40,14 @@ class ModelStore(
         if (!dir.isDirectory && !dir.mkdirs()) throw DownloadException(DownloadProblem.STORAGE)
         // the download and what it unpacks to are there at the same time
         if (dir.usableSpace < model.bytes * 3) throw DownloadException(DownloadProblem.NO_SPACE)
-        val part = File(dir, "${model.id}.tzf.gz.part")
+        val part = part(model)
         if (part.length() > model.bytes) part.delete() // of another version of the model
         fetch(model, part, progress)
         if (blobHash(part) != model.blob) {
             part.delete()
             throw DownloadException(DownloadProblem.DAMAGED)
         }
-        val unpacked = File(dir, "${model.id}.tzf.tmp")
+        val unpacked = File(dir, "${model.id}$suffix.tmp")
         storing {
             GZIPInputStream(part.inputStream().buffered()).use { from ->
                 FileOutputStream(unpacked).use { to ->
@@ -60,6 +64,7 @@ class ModelStore(
         var failures = 0
         while (part.length() < model.bytes) {
             val before = part.length()
+            progress(before) // may stop it, also when nothing arrives
             try {
                 fetchRest(model, part, progress)
             } catch (e: DownloadException) {
@@ -74,7 +79,7 @@ class ModelStore(
 
     private fun fetchRest(model: Catalog.Model, part: File, progress: (Long) -> Unit) {
         val have = part.length()
-        val connection = network { URL("$baseUrl/${model.id}.tzf.gz").openConnection() as HttpURLConnection }
+        val connection = network { URL("$baseUrl/${model.id}$suffix.gz").openConnection() as HttpURLConnection }
         try {
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS
@@ -117,7 +122,7 @@ class ModelStore(
         /** Failures in a row, without anything arriving, before giving up. */
         private const val ATTEMPTS = 3
 
-        fun url(catalog: Catalog) = "https://raw.githubusercontent.com/dkaraush/tinyasr/${catalog.commit}/models"
+        fun url(commit: String, repository: String = "tinyasr") = "https://raw.githubusercontent.com/dkaraush/$repository/$commit/models"
 
         /** The hash git gives a file with these contents. */
         fun blobHash(file: File): String {
