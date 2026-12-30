@@ -1,7 +1,25 @@
 Voice notes that write themselves down, on the phone itself, and a voice keyboard for all other apps. For Android 8 and later, on 64-bit phones.
 
-**To install:** open this page on the phone, download **TinyNotes_….apk** and open it. Android asks once whether your browser may install apps, and may warn that it doesn't know this one, because it doesn't come from Google Play. Later versions install over this one and keep your notes.
+## New since 0.3.3
 
-Languages (30–40 MB each) are downloaded when you first choose them. After that, no internet connection is needed, and the sound never leaves the phone.
+- **Read voice messages:** share one from WhatsApp, Telegram or another app to Tiny Notes, and read it instead of playing it. Sound files and videos work too.
+- **Live captions:** what people around you say, in large letters. From Android 10 on, also what the phone itself plays, even with the volume at zero, in a small window over other apps if you like. Calls, and apps that forbid it, can't be captioned.
+- **Translation without internet:** notes, live captions, and what you say to the voice keyboard, between 82 languages.
+- **Reminders and lists:** say “remind me tomorrow at five to call Ali” in a note, and the phone reminds you. In English and Persian.
+- **Ask your notes:** “What did I promise Sara?” is answered by an online AI. Off until you turn it on with your own key, which its provider may charge for.
+- **Voice keyboard:** it listens as soon as you switch to it.
+- **A new look,** light and dark.
 
-Licensed under GPL-3.0-or-later, like [tinyasr](https://github.com/dkaraush/tinyasr) and its models.
+## Installing
+
+**On the phone,** open this page, download **TinyNotes_….apk** and open it. Android asks once whether your browser may install apps, and may warn that it doesn't know this one, because it doesn't come from Google Play. This version installs over an older one from this page and keeps your notes.
+
+**If Android doesn't let you turn on the small caption window** (Android 15 and later): open the phone's settings for Tiny Notes, tap ⋮ at the top, then “Allow restricted settings”, and try again.
+
+## Internet and privacy
+
+Languages (30–40 MB each) are downloaded when you first choose them; translation needs about 46 MB for the first pair of languages, and 10 MB or so for each further one and direction. After that, everything but “Ask your notes” works without internet.
+
+Your recordings never leave the phone, unless you share them. If you turn on “Ask your notes”, each question goes to the AI provider you chose, with the text of the notes that fit it and the newest ones.
+
+Licensed under GPL-3.0-or-later, like [tinyasr](https://github.com/dkaraush/tinyasr) and its models. Translation: [tinytranslate](https://github.com/dkaraush/tinytranslate) (Apache-2.0).
