@@ -48,6 +48,18 @@
     <string name="cut_short_space">The recording ended because this phone is almost full. Everything until then is saved.</string>
     <string name="cut_short_longest">A note can be up to 3 hours long. This one is saved – start a new one to go on.</string>
     <string name="not_stored">This phone is full, so that couldn\'t be saved. Free some space, then open Tiny Notes again.</string>
+    <plurals name="shared_language">
+        <item quantity="one">Which language is spoken?</item>
+        <item quantity="other">Which language is spoken in these %1$d?</item>
+    </plurals>
+    <plurals name="shared_reading">
+        <item quantity="one">Reading the recording…</item>
+        <item quantity="other">Reading %1$d recordings…</item>
+    </plurals>
+    <string name="shared_languages">Language spoken in the recording</string>
+    <string name="shared_unreadable">There\'s no sound in it that this phone can read. If it\'s a voice message, play it once in the other app, then share it again.</string>
+    <string name="shared_no_space">This phone is almost full, so what you shared couldn\'t be saved completely. Free some space and share it again.</string>
+    <string name="shared_longest">A note can be up to 3 hours long. The rest of what you shared was left out.</string>
     <string name="no_microphone">The microphone isn\'t available. Another app may be using it – close it and try again.</string>
     <string name="microphone_needed">Tiny Notes needs the microphone to hear you.</string>
     <string name="open_settings">Settings</string>

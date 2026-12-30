@@ -5,7 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.tinyasr.notes.audio.AacWriter
 import app.tinyasr.notes.audio.Mic
-import app.tinyasr.notes.audio.RecordingReader
+import app.tinyasr.notes.audio.SoundReader
 import app.tinyasr.notes.captions.Captions
 import app.tinyasr.notes.engine.EngineException
 import app.tinyasr.notes.engine.Native
@@ -23,8 +23,13 @@ import app.tinyasr.notes.note.NoteRepository
 import app.tinyasr.notes.note.NoteStatus
 import app.tinyasr.notes.record.Early
 import app.tinyasr.notes.record.Ending
+import app.tinyasr.notes.record.ImportProblem
+import app.tinyasr.notes.record.Imported
+import app.tinyasr.notes.record.Importer
+import app.tinyasr.notes.record.Importing
 import app.tinyasr.notes.record.Phase
 import app.tinyasr.notes.record.Recorder
+import app.tinyasr.notes.record.SharedSound
 import app.tinyasr.notes.record.Transcriber
 import app.tinyasr.notes.record.Writing
 import app.tinyasr.notes.record.rescueUnfinished
@@ -174,6 +179,71 @@ class RecordingTest {
         recorder.start(english)
         assertEquals(Ending.NoMicrophone, recorder.ending.filterNotNull().first())
         assertTrue(notes.find("").first().isEmpty())
+    }
+
+    private fun importer() = Importer(notes, languages, transcriber, context.getSharedPreferences("test", 0), scope)
+
+    /** As WhatsApp and Telegram send it: Opus in Ogg. */
+    private fun voiceMessage() =
+        File(context.cacheDir, "voice.ogg").apply {
+            InstrumentationRegistry.getInstrumentation().context.assets.open("voice.ogg").use { from -> outputStream().use(from::copyTo) }
+        }
+
+    @Test
+    fun aVoiceMessageBecomesANote() = onMain {
+        val file = voiceMessage()
+        val importer = importer()
+        importer.offer(listOf(SharedSound { SoundReader(file) }))
+        importer.start(english)
+        val imported = importer.ending.filterNotNull().first()
+        assertNull(imported.problem)
+        val note = done(imported.notes.single())
+        assertHeard(note.text)
+        assertEquals(speech.size * 1000.0 / SECOND, note.durationMs.toDouble(), 100.0)
+        assertTrue(notes.finishedAudio(note.id).length() > 10_000)
+        assertEquals("en", importer.choices.first().code)
+    }
+
+    @Test
+    fun whatIsSharedInTheMeantimeIsNotLost() = onMain {
+        val file = voiceMessage()
+        val importer = importer()
+        importer.offer(listOf(SharedSound { SoundReader(file) }))
+        importer.offer(listOf(SharedSound { SoundReader(file) }))
+        assertEquals(2, (importer.state.value as Importing.Asking).sounds.size)
+        importer.start(english)
+        importer.offer(listOf(SharedSound { SoundReader(file) }))
+        importer.state.first { it is Importing.Asking }
+        assertEquals(2, importer.ending.value!!.notes.size)
+        assertEquals(1, importer.state.value!!.sounds.size)
+        importer.cancel()
+        assertNull(importer.state.value)
+    }
+
+    @Test
+    fun whatIsNoSoundLeavesNoNote() = onMain {
+        val file = File(context.cacheDir, "voice.ogg").apply { writeText("not a sound") }
+        val importer = importer()
+        importer.offer(listOf(SharedSound { SoundReader(file) }, SharedSound { throw SecurityException("taken back") }))
+        importer.start(english)
+        assertEquals(Imported(emptyList(), ImportProblem.UNREADABLE), importer.ending.filterNotNull().first())
+        assertTrue(notes.find("").first().isEmpty())
+        assertEquals(0, folder.list()!!.size)
+    }
+
+    @Test
+    fun cancellingLeavesNothing() = onMain {
+        val importer = importer()
+        val file = voiceMessage()
+        importer.offer(listOf(SharedSound { Thread.sleep(300); SoundReader(file) }))
+        importer.start(english)
+        delay(100)
+        importer.cancel()
+        assertNull(importer.state.value)
+        delay(1_000)
+        assertTrue(notes.find("").first().isEmpty())
+        assertEquals(0, folder.list()!!.size)
+        assertNull(importer.ending.value)
     }
 
     @Test
@@ -366,7 +436,7 @@ class RecordingTest {
         val m4a = File(folder, "a.m4a")
         AacWriter(adts).use { it.write(speech) }
         AacWriter.toM4a(adts, m4a)
-        val read = RecordingReader(m4a).use { reader -> generateSequence(reader::next).sumOf { it.size } }
+        val read = SoundReader(m4a).use { reader -> generateSequence(reader::next).sumOf { it.size } }
         assertTrue("$read of ${speech.size}", read in speech.size - 100..speech.size + 4_096)
     }
 

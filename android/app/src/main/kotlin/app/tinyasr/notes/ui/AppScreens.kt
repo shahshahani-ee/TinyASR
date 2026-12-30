@@ -35,6 +35,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.tinyasr.notes.Container
@@ -42,6 +43,7 @@ import app.tinyasr.notes.R
 import app.tinyasr.notes.keyboard.KeyboardSetupActivity
 import app.tinyasr.notes.record.Early
 import app.tinyasr.notes.record.Ending
+import app.tinyasr.notes.record.ImportProblem
 import app.tinyasr.notes.record.RecordingService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -53,6 +55,7 @@ private const val LANGUAGES = "languages"
 private const val WRITE_AGAIN = "write-again"
 private const val ASK = "ask"
 private const val ASK_SETUP = "ask-setup"
+private const val SHARED_LANGUAGE = "shared-language"
 private const val CAPTIONS = "captions"
 private const val CAPTIONS_LANGUAGE = "captions-language"
 private const val TRANSLATION = "translation"
@@ -126,6 +129,25 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>, askedCaptio
         if (!captionsAsked) return@LaunchedEffect
         if (!navigation.popBackStack(CAPTIONS, inclusive = false)) navigation.open(CAPTIONS)
         askedCaptions.value = false
+    }
+
+    val imported by container.importer.ending.collectAsStateWithLifecycle()
+    LaunchedEffect(imported) {
+        val how = imported ?: return@LaunchedEffect
+        container.importer.endingSeen()
+        // a recording that is being made stays in front
+        if (how.notes.isNotEmpty() && navigation.currentDestination?.route != RECORDING) {
+            navigation.popBackStack(NOTES, inclusive = false)
+            how.notes.singleOrNull()?.let { navigation.open("$NOTE/$it") }
+        }
+        val message =
+            when (how.problem) {
+                null -> return@LaunchedEffect
+                ImportProblem.UNREADABLE -> R.string.shared_unreadable
+                ImportProblem.NO_SPACE -> R.string.shared_no_space
+                ImportProblem.LONGEST -> R.string.shared_longest
+            }
+        scope.launch { snackbars.showSnackbar(resources.getString(message), duration = SnackbarDuration.Long) }
     }
 
     fun delete(id: Long) {
@@ -251,6 +273,18 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>, askedCaptio
                     onBack = { navigation.popBackStack() },
                 )
             }
+            composable(SHARED_LANGUAGE) {
+                LanguagesScreen(
+                    languages = container.languages,
+                    chosen = null,
+                    title = R.string.shared_languages,
+                    onChoose = {
+                        navigation.popBackStack()
+                        container.importer.start(it)
+                    },
+                    onBack = { navigation.popBackStack() },
+                )
+            }
             composable("$WRITE_AGAIN/{$ID}", listOf(navArgument(ID) { type = NavType.LongType })) { entry ->
                 LanguagesScreen(
                     languages = container.languages,
@@ -263,6 +297,11 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>, askedCaptio
                     onBack = { navigation.popBackStack() },
                 )
             }
+        }
+        val importing by container.importer.state.collectAsStateWithLifecycle()
+        val route = navigation.currentBackStackEntryAsState().value?.destination?.route
+        importing?.takeIf { route != SHARED_LANGUAGE }?.let {
+            SharedSounds(it, container.importer.choices, container.importer::start, onMore = { navigation.open(SHARED_LANGUAGE) }, onCancel = container.importer::cancel)
         }
         SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = 112.dp))
     }

@@ -14,6 +14,8 @@ the phone itself. The network is used only to download languages and, if you tur
   the recording. Off until you turn it on with your own key from Anthropic, Google, or a server that speaks like OpenAI's.
   Each question then goes there with up to 40,000 characters of notes, chosen on the phone: what fits the question best, and
   the newest. Recordings never leave the phone; the key is encrypted, and stays on it.
+- **Voice messages**: share one from WhatsApp, Telegram or any other app to Tiny Notes and read it as a note, without
+  playing it. Sound files and videos work too.
 - **Live captions**: what people around you say, in large letters, for someone hard of hearing or a noisy room. Works
   offline; neither the sound nor the words are kept. From Android 10 on they can also be made of what the phone plays,
   even with the volume at zero (not of calls, or apps that forbid it), and shown in a small window over other apps.

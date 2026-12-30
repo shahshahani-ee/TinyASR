@@ -20,6 +20,7 @@ import app.tinyasr.notes.language.Languages
 import app.tinyasr.notes.language.ModelStore
 import app.tinyasr.notes.note.NoteDatabase
 import app.tinyasr.notes.note.NoteRepository
+import app.tinyasr.notes.record.Importer
 import app.tinyasr.notes.record.Recorder
 import app.tinyasr.notes.record.Transcriber
 import app.tinyasr.notes.record.rescueUnfinished
@@ -58,6 +59,7 @@ class Container(app: Application) {
     val notes = NoteRepository(database.notes(), todos, File(app.filesDir, "notes"))
     val reminders = Reminders(app, todos)
     val transcriber = Transcriber(notes, languages, scope)
+    val importer = Importer(notes, languages, transcriber, preferences, scope)
     val recorder = Recorder(notes, languages, transcriber, scope, ::PhoneMic)
     val keyboardLanguage = KeyboardLanguage(preferences)
     val dictation = Dictation(scope, openMic = ::PhoneMic)

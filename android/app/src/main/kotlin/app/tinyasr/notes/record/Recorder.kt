@@ -262,11 +262,11 @@ class Recorder(
         private const val LEVELS = 64
 
         /** Three hours: all that is said in them still fits into what Android reads from a database at once (2 MB). */
-        private const val LONGEST = 3 * 60 * 60 * SAMPLE_RATE
+        const val LONGEST = 3 * 60 * 60 * SAMPLE_RATE
 
         /** Every ten seconds: stops while there is still room to put the note into its final form. */
         private const val SPACE_CHECK = 10 * SAMPLE_RATE
-        private const val LEAST_SPACE = 100L shl 20
+        const val LEAST_SPACE = 100L shl 20
         private const val PAUSE_CHECK_MS = 50L
         private const val QUIETEST_DB = 55f
         private val END = ShortArray(0)

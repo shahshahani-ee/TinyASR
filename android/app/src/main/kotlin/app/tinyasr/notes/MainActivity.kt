@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import app.tinyasr.notes.record.sharedSounds
 import app.tinyasr.notes.ui.AppScreens
 import app.tinyasr.notes.ui.NotesTheme
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,7 @@ class MainActivity : ComponentActivity() {
     private fun ask(intent: Intent) {
         // opened again from the list of recent apps, it is still the same intent
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (intent.action == SHARED) container.importer.offer(sharedSounds(this, intent))
         if (intent.hasExtra(CAPTIONS)) askedCaptions.value = true
         if (intent.hasExtra(NOTE)) asked.value = intent.getLongExtra(NOTE, 0)
     }
@@ -42,5 +44,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val NOTE = "note"
         const val CAPTIONS = "captions"
+
+        /** Its clip data are sounds from another app. */
+        const val SHARED = "app.tinyasr.notes.SHARED"
     }
 }

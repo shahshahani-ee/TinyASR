@@ -22,6 +22,9 @@ class NoteRepository(private val dao: NoteDao, private val todos: TodoDao, priva
     /** What a recording is written to while it is being made. */
     fun unfinishedAudio(id: Long) = File(folder, "$id.aac")
 
+    /** What is copied from another app; half of it is not worth rescuing. */
+    fun copiedAudio(id: Long) = File(folder, "$id.copy")
+
     fun finishedAudio(id: Long) = File(folder, "$id.m4a")
 
     /** The sound of a note, also if it could not be put into its final form. */
@@ -88,6 +91,7 @@ class NoteRepository(private val dao: NoteDao, private val todos: TodoDao, priva
 
     suspend fun purge(id: Long) {
         withContext(Dispatchers.IO) {
+            copiedAudio(id).delete()
             unfinishedAudio(id).delete()
             finishedAudio(id).delete()
         }

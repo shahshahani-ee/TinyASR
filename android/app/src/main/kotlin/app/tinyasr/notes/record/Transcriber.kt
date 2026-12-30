@@ -3,7 +3,7 @@ package app.tinyasr.notes.record
 import android.database.sqlite.SQLiteException
 import android.util.Log
 import app.tinyasr.notes.TAG
-import app.tinyasr.notes.audio.RecordingReader
+import app.tinyasr.notes.audio.SoundReader
 import app.tinyasr.notes.engine.AudioSource
 import app.tinyasr.notes.engine.EngineException
 import app.tinyasr.notes.engine.Native
@@ -97,7 +97,7 @@ class Transcriber(
         val length = (notes.get(id)?.durationMs ?: 0) / 1000f
         return withContext(Dispatchers.Default) {
             val heard = mutableListOf<Word>()
-            RecordingReader(notes.audio(id)).use { reader ->
+            SoundReader(notes.audio(id)).use { reader ->
                 val source =
                     object : AudioSource {
                         override fun next(): ShortArray? {
