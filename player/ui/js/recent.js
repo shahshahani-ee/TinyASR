@@ -10,6 +10,8 @@ export const remember = (path) => saved.set("recent", [path, ...recent().filter(
 
 export const favorites = () => saved.get("favorites", []);
 export const forgetFavorites = () => saved.set("favorites", []);
+/** The folder a file is in; none for an address. */
+export const folderOf = (path) => (path && !path.includes("://") ? path.replace(/[\\/][^\\/]*$/, "") : null);
 /** Adds it, or takes it out again. */
 export function toggleFavorite(path) {
   const all = favorites();

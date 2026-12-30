@@ -5,7 +5,10 @@ import { startControl } from "./control-panel.js";
 import { isOpen, startDialog } from "./dialog.js";
 import { applySound } from "./equalizer.js";
 import { startKeys } from "./keys.js";
-import { isMenuOpen, mainMenu, popUp, startMenus, streams } from "./menus.js";
+import { isMenuOpen, popUp, startMenus } from "./menu-parts.js";
+import { mainMenu, streams } from "./menus.js";
+import { startFinished } from "./finished.js";
+import { applyOptions } from "./options.js";
 import { startOnTop } from "./on-top.js";
 import { addAllPages, kind } from "./pages.js";
 import * as player from "./player.js";
@@ -13,6 +16,7 @@ import { startPlaylist } from "./playlist.js";
 import * as recent from "./recent.js";
 import { startRoom } from "./room.js";
 import { isSeeking, startSeekbar } from "./seekbar.js";
+import { resetSkip, startSkip } from "./skip.js";
 import * as speech from "./speech.js";
 import { subtitlePosition } from "./subtitle-position.js";
 import * as translation from "./translation.js";
@@ -226,23 +230,36 @@ async function onLoaded() {
 }
 
 async function startFiles() {
-  await listen("opening", () => { opening = "…"; speech.reset(); translation.reset(); });
+  await listen("opening", () => { opening = "…"; resetSkip(); speech.reset(); translation.reset(); });
   await listen("loaded", onLoaded);
   await listen("ended", ({ error }) => {
     opening = "";
     if (error) complain(`${nameOf(player.text("path")) || "This file"} can't be played: ${error}.`);
   });
+  await listen("problem", complain);
   await listen("tauri://drag-drop", ({ paths }) => player.open(paths));
   player.watch(["idle-active", "track-list", "media-title"], drawStage);
   player.watch(["idle-active", "media-title", "file-format"], drawTitle);
   player.watch("video-params", fitOnce);
 }
 
-function restoreSettings() {
-  player.set("volume", saved.get("volume", 100));
-  for (const name of ["sub-scale", "sub-font", "sub-bold"]) if (saved.get(name, null) !== null) player.set(name, saved.get(name));
+const KEPT = ["sub-scale", "sub-font", "sub-bold", "sub-align-x", "sub-spacing", "sub-border-style", "sub-ass-override", "audio-channels", "autocreate-playlist", "screenshot-format"];
+
+/** Done before the first file is opened, which some of these are about. */
+async function restoreSettings() {
   applySound();
-  if (!saved.get("hwdec", true)) player.set("hwdec", "no");
+  await Promise.all([
+    player.set("volume", saved.get("volume", 100)),
+    ...KEPT.filter((name) => saved.get(name, null) !== null).map((name) => player.set(name, saved.get(name))),
+    act.applyPicture(),
+    applyOptions(),
+  ]);
+}
+
+/** Only if it is connected: else nothing would be heard. */
+function restoreDevice() {
+  const device = saved.get("audio-device", "auto");
+  if (device !== "auto" && player.json("audio-device-list", []).some((d) => d.name === device)) return player.set("audio-device", device);
 }
 
 async function start() {
@@ -257,7 +274,8 @@ async function start() {
   startTitleBar();
   startWaking();
   startKeys();
-  restoreSettings();
+  startSkip(() => !opening);
+  startFinished();
   // a button that was clicked must not take the space bar
   addEventListener("click", (event) => { if (event.detail && event.target.closest("#bar button, #top button, #control button")) document.activeElement?.blur(); });
   await startMenus();
@@ -266,7 +284,10 @@ async function start() {
   await speech.startSpeech();
   await translation.startTranslation();
   await player.start();
+  await restoreSettings();
+  await restoreDevice();
   if (player.isPlaying()) await onLoaded();
+  else await invoke("open_first").catch(complain);
   startRoom();
   addEventListener("resize", () => subtitlePosition.apply());
   wake();

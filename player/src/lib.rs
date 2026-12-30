@@ -1,9 +1,12 @@
 //! Tiny Player: plays nearly any video or audio file with mpv, and can make subtitles from what is said in it.
 
 mod coverage;
+mod files;
 mod menu;
 pub mod mpv;
+mod picture;
 mod player;
+mod power;
 pub mod previews;
 mod sound;
 mod speech_commands;
@@ -16,11 +19,11 @@ mod translation_commands;
 mod video_window;
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use speech::library::Library;
 use speech::store::Store;
-use tauri::{AppHandle, Manager, RunEvent, Window, WindowEvent};
+use tauri::{AppHandle, Manager, RunEvent, State, Window, WindowEvent};
 use windows::Win32::UI::WindowsAndMessaging::EndMenu;
 
 use crate::player::Player;
@@ -76,10 +79,11 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(surface);
     app.manage(player);
     app.manage(Previews::default());
+    app.manage(files::Recycling::default());
     app.manage(Subtitles::new(library.clone()));
     app.manage(library);
     app.manage(translation);
-    open_later(app.handle(), files);
+    app.manage(First(Mutex::new(files)));
     Ok(())
 }
 
@@ -95,6 +99,15 @@ fn open_later(app: &AppHandle, files: Vec<String>) {
             let _ = player.open(&files);
         }
     });
+}
+
+/// The files the player was started with, until the page has put back its settings and asks for them.
+struct First(Mutex<Vec<String>>);
+
+#[tauri::command]
+fn open_first(app: AppHandle, first: State<First>) {
+    let mut files = first.0.lock().unwrap_or_else(PoisonError::into_inner);
+    open_later(&app, std::mem::take(&mut *files));
 }
 
 fn close(window: &Window) {
@@ -138,11 +151,21 @@ pub fn run() {
             _ => {}
         })
         .invoke_handler(tauri::generate_handler![
+            open_first,
             player::properties,
             player::preview,
             player::set,
             player::command,
             sound::sound_filters,
+            picture::picture_filters,
+            power::power,
+            files::save_playlist,
+            files::pick_playlist,
+            files::playlist_facts,
+            files::show_in_folder,
+            files::open_pictures,
+            files::frame,
+            files::recycle_played,
             player::open,
             player::arrange,
             player::pick_files,

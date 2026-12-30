@@ -38,6 +38,12 @@ the wheel for the volume, Enter for full screen, X/C/Z for the speed, D/F for si
 L/A for the next subtitles/sound, F6 for the playlist, F7 for the Control Panel (equalizer, colors, subtitles).
 Media keys and Windows' own media controls work too. On keyboards for other scripts, the place of a letter counts.
 
+Beyond playing: bookmarks (P; H lists them with the chapters), leaving out intros and endings ('), jumping to a time (G),
+repeating a part or a subtitle (B), effects for picture and sound, 3D films, cropping, choosing the sound device, sorting
+and saving playlists, and what happens when the playlist ends (Misc > When Playback Finished). What is on or off is
+under Preferences > Playback settings. Effects stay until they are turned off or the player is closed. So do "Send
+Played Files to Recycle Bin" and shutting down the PC, which are never on when the player starts.
+
 Files longer than 3 minutes go on where they were left. Speed, delays, colors, size, rotation and the repeated part are
 only for the file they were set in.
 
@@ -58,7 +64,9 @@ npx @tauri-apps/cli@2 build      # ..\target\release\tiny-player.exe and an inst
 | `src/player.rs` | what the page can ask of mpv: only listed properties and commands |
 | `src/previews.rs` | the small pictures over the seek bar, by an mpv of its own |
 | `src/menu.rs` | the menus, which are real ones of Windows |
-| `src/sound.rs` | the equalizer and evening out loudness |
+| `src/sound.rs`, `src/picture.rs` | the equalizer and the effects |
+| `src/files.rs` | saving and sorting playlists, the Recycle Bin, showing files in their folder |
+| `src/power.rs` | shutting down or sleeping when everything was played |
 | `src/tap.rs` | the sound of a file for the recognizer, decoded by a second mpv |
 | `src/subtitles.rs`, `src/coverage.rs` | recognizing ahead of the playback; which parts are done |
 | `src/translation/` | translating: reading a track's lines, putting sentences together, the languages |
@@ -67,7 +75,7 @@ npx @tauri-apps/cli@2 build      # ..\target\release\tiny-player.exe and an inst
 | `ui/` | the controls: plain HTML, CSS and JavaScript modules, no build step |
 
 `cargo test -p tiny-player` runs what needs no files; `tests/formats.rs`, `tests/speech.rs` and `tests/translation.rs` say how to run the rest.
-With `TINY_PLAYER_SILENT` set, a debug build makes no sound.
+With `TINY_PLAYER_SILENT` set, a debug build makes no sound; with `TINY_PLAYER_NO_POWER`, it only says that it would shut down the PC.
 
 ## License
 

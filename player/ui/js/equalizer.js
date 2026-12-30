@@ -1,5 +1,6 @@
-// The equalizer and evening out loudness: both are filters of the sound, so they are always set together.
+// The equalizer, the effects and evening out loudness: all are filters of the sound, so they are always set together.
 
+import { CHANNELS, SOUND, activeOf } from "./effects.js";
 import { complain, invoke, saved } from "./util.js";
 
 export const BANDS = ["60", "170", "310", "600", "1K", "3K", "6K", "12K", "14K", "16K"]; // Hz; the same as in src/sound.rs
@@ -22,7 +23,7 @@ export const presetName = () => Object.keys(PRESETS).find((name) => String(PRESE
 
 export function applySound() {
   clearTimeout(sending);
-  sending = setTimeout(() => invoke("sound_filters", { even: saved.get("even-loudness", false), gains: isOn() ? gains() : [] }).catch(complain), WAIT);
+  sending = setTimeout(() => invoke("sound_filters", { even: saved.get("even-loudness", false), gains: isOn() ? gains() : [], effects: activeOf(CHANNELS, SOUND) }).catch(complain), WAIT);
 }
 
 export function turnOn(on) {

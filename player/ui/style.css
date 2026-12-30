@@ -26,7 +26,7 @@
 html, body { height: 100%; margin: 0; overflow: hidden; background: transparent; color: var(--text); user-select: none; }
 /* without a picture mpv shows the same color, and its subtitles */
 body.idle { background: var(--ground); }
-body:not(.awake) { cursor: none; }
+body.hides-cursor:not(.awake) { cursor: none; }
 button, input { font: inherit; color: inherit; }
 button { border: 0; padding: 0; background: none; cursor: default; }
 h2, h3, p, ol { margin: 0; padding: 0; }
@@ -75,6 +75,8 @@ body:not(.controls) :is(#bar, #top, .chip.quiet) { opacity: 0; pointer-events: n
 #loop-part { background: var(--blue); }
 #chapters b { position: absolute; top: 5px; margin-left: -2.5px; border: solid transparent; border-width: 0 2.500px; border-top: 4px solid #d8d8d8; }
 #knob { position: absolute; left: 0; top: 11px; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--text); }
+#chapters b.bookmark { border-top-color: var(--yellow); }
+body:not(.shows-marks) #chapters { display: none; }
 #seek:is(:hover, .dragging, :focus-visible) #knob, input[type=range]:hover::-webkit-slider-thumb { background: var(--yellow); }
 .idle #knob { display: none; }
 #hover { position: absolute; bottom: 24px; left: 0; display: grid; justify-items: center; border: 1px solid var(--line); background: var(--bar-color); font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; }
@@ -190,6 +192,8 @@ input[type=range]::-webkit-slider-thumb { appearance: none; width: 10px; height:
 #dialog .row > span { flex: 1; min-width: 0; }
 #dialog .row > b { font-weight: 400; max-width: 64%; text-align: right; overflow-wrap: anywhere; user-select: text; }
 #dialog .field { display: flex; gap: 6px; padding: 2px 14px 8px; }
+#dialog .field span { flex: 1; align-self: center; }
+#dialog .field span + input { flex: none; width: 90px; }
 #dialog .field input { flex: 1; min-width: 0; height: 26px; padding: 0 8px; border: 1px solid #808080; background: #1e1e1e; }
 #dialog .field input::placeholder { color: #9a9a9a; }
 #dialog .field .flat { height: 26px; padding: 0 16px; background: var(--blue); color: #fff; font-size: 12px; }

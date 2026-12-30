@@ -44,6 +44,14 @@ export function clock(seconds) {
 /** 65 → "00:01:05", as in the bar and the playlist */
 export const clockLong = (seconds) => clock(seconds).padStart(8, "00:00:00".slice(0, 8 - clock(seconds).length));
 
+/** "1:02:03.5", "62" or "50%" of `total` (s) → seconds; null if it is none of these. */
+export function parseTime(text, total = 0) {
+  const typed = text.trim().replace(",", ".");
+  if (/^\d+(\.\d+)?%$/.test(typed)) return (Math.min(parseFloat(typed), 100) / 100) * total;
+  if (!/^(\d+:){0,2}\d+(\.\d+)?$/.test(typed)) return null;
+  return typed.split(":").reduce((sum, part) => sum * 60 + Number(part), 0);
+}
+
 /** The part of a path or address that people call its name. */
 export function nameOf(path) {
   const last = String(path ?? "").split(/[\\/]/).filter(Boolean).pop() ?? "";

@@ -18,7 +18,7 @@ use windows::Win32::System::Pipes::{
 };
 use windows::core::HSTRING;
 
-use crate::mpv::{Event, Mpv};
+use crate::mpv::{End, Event, Mpv};
 
 /// Samples in a block: a quarter of a second.
 const BLOCK: usize = RATE as usize / 4;
@@ -83,7 +83,7 @@ impl Tap {
             let failure = failure.clone();
             move || {
                 mpv.events(|event| {
-                    if let Event::Ended(Some(e)) = event {
+                    if let Event::Ended(End::Failed(e)) = event {
                         *lock(&failure) = Some(e);
                     }
                     None

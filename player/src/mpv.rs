@@ -106,6 +106,16 @@ fn api() -> Result<&'static Api> {
     .map_err(|e| format!("The video engine ({DLL}) couldn't be loaded: {e}"))
 }
 
+/// Why a file is no longer played.
+#[derive(Debug, PartialEq)]
+pub enum End {
+    /// It was played to its end.
+    Finished,
+    /// Something else was asked for.
+    Stopped,
+    Failed(String),
+}
+
 #[derive(Debug, PartialEq)]
 pub enum Event {
     /// A property as text; lists are JSON. None: it has no value now.
@@ -113,8 +123,7 @@ pub enum Event {
     /// A file is going to be opened.
     Opening,
     Loaded,
-    /// The error, if that is why it ended.
-    Ended(Option<String>),
+    Ended(End),
     /// The picture (or sound) of a new place is there, after a jump or at the start.
     Seeked,
     /// The current file is about to be left, for whatever reason. mpv waits until this was handled.
@@ -242,9 +251,14 @@ impl Mpv {
                     1 => Event::Shutdown,
                     6 => Event::Opening,
                     7 => {
+                        const FINISHED: c_int = 0;
                         const FAILED: c_int = 4;
                         let end = &*raw.data.cast::<RawEndFile>();
-                        Event::Ended((end.reason == FAILED).then(|| self.error(end.error)))
+                        Event::Ended(match end.reason {
+                            FINISHED => End::Finished,
+                            FAILED => End::Failed(self.error(end.error)),
+                            _ => End::Stopped,
+                        })
                     }
                     8 => Event::Loaded,
                     21 => Event::Seeked,

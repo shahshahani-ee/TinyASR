@@ -1,9 +1,11 @@
 // The panel with the files that play one after another.
 
-import { popUp } from "./menus.js";
+import { stop } from "./actions.js";
+import { openDialog } from "./dialog.js";
+import { popUp } from "./menu-parts.js";
 import * as player from "./player.js";
 import { makeRoom } from "./room.js";
-import { $, clockLong, complain, el, invoke, nameOf } from "./util.js";
+import { $, clockLong, complain, el, invoke, nameOf, toast } from "./util.js";
 
 /** Lengths (s) are known once a file has played. */
 const lengths = new Map();
@@ -84,26 +86,55 @@ async function moveTo(to) {
 const MOVES = { "list-top": () => 0, "list-up": (i) => i - 1, "list-down": (i) => i + 1, "list-bottom": (_, count) => count - 1 };
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
-function sort(backwards) {
+const extension = (entry) => /\.([^.\\/]+)$/.exec(entry.filename)?.[1] ?? "";
+/** Sorts by `values`, one for each entry; equal ones by name. */
+function sortBy(values, backwards = false) {
   const names = entries().map(name);
-  const order = names.map((_, i) => i).sort((a, b) => collator.compare(names[a], names[b]) * (backwards ? -1 : 1));
+  const compare = (a, b) => (typeof a === "number" ? a - b : collator.compare(a, b));
+  const order = names.map((_, i) => i).sort((a, b) => compare(values[a], values[b]) * (backwards ? -1 : 1) || collator.compare(names[a], names[b]));
   // the places now belong to other files
   chosen = new Set();
   return invoke("arrange", { order }).catch(complain);
 }
 
-const sorting = () => [{ label: "By name", run: () => sort(false) }, { label: "By name, backwards", run: () => sort(true) }, "-",
+const facts = () => invoke("playlist_facts").catch((e) => { complain(e); return []; });
+const sortByFact = async (fact, backwards) => { const all = await facts(); if (all.length === entries().length) await sortBy(all.map((f) => f[fact]), backwards); };
+
+const sorting = () => [{ label: "By name", run: () => sortBy(entries().map(name)) }, { label: "By name, backwards", run: () => sortBy(entries().map(name), true) }, "-",
+  { label: "By extension", run: () => sortBy(entries().map(extension)) }, { label: "By size, largest first", run: () => sortByFact("size", true) }, { label: "By date, newest first", run: () => sortByFact("modified", true) }, "-",
   { label: "Shuffle", run: () => player.command("playlist-shuffle") }, { label: "Undo shuffle", run: () => player.command("playlist-unshuffle") }];
 
+async function removeMissing() {
+  const missing = (await facts()).flatMap((f, i) => (f.missing ? [i] : []));
+  for (const i of missing.reverse()) await player.command("playlist-remove", i);
+  toast(missing.length ? `Removed ${missing.length} that ${missing.length === 1 ? "is" : "are"} gone` : "All files are there");
+}
+const others = () => entries().map((_, i) => i).filter((i) => !chosen.has(i));
+const select = (rows) => { chosen = new Set(rows); showChosen(); };
+const save = () => invoke("save_playlist").then((done) => { if (done) toast("Playlist saved"); }, complain);
+const openList = async () => player.open(await invoke("pick_playlist").catch((e) => { complain(e); return []; }));
+const show = (at) => invoke("show_in_folder", { at }).catch(complain);
+
+/** Playlist, in the main menu. */
+export function listItems() {
+  const none = !entries().length;
+  const off = !isShown() || !chosen.size;
+  return [{ label: "Open a Playlist...", run: openList }, { label: "Save Playlist As...", off: none, run: save }, "-",
+    { label: "Add & Edit", items: [{ label: "Add File(s)...", run: () => player.pickFiles(true) }, { label: "Add Folder...", run: () => player.pickFolder(true) }, { label: "Add URL...", run: () => openDialog("add-address") }, "-", { label: "Open File Location of Selected Item", off: off || chosen.size !== 1, run: () => show([...chosen][0]) }] },
+    { label: "Remove", off: none, items: [{ label: "Remove Selected Items", key: "Del", off, run: remove }, { label: "Remove Unselected Items", off, run: () => { select(others()); return remove(); } }, { label: "Remove All but the Playing One", run: () => player.command("playlist-clear") }, { label: "Remove All Items", run: stop }, { label: "Remove Nonexistent Items", run: removeMissing }] },
+    { label: "Sort by", off: none, items: sorting() },
+    { label: "Select", off: none || !isShown(), items: [{ label: "Select All", key: "Ctrl+A", run: () => select(shown()) }, { label: "Invert Selection", run: () => select(shown().filter((i) => !chosen.has(i))) }] }];
+}
+
 const listMenu = () => [{ label: "Play", key: "Enter", off: chosen.size !== 1, run: () => player.command("playlist-play-index", [...chosen][0]) }, "-",
-  { label: "Add File(s)...", run: () => player.pickFiles(true) }, { label: "Remove", key: "Del", off: !chosen.size, run: remove }, { label: "Remove All but the Playing One", run: () => player.command("playlist-clear") }, "-",
-  { label: "Sort by", items: sorting() }, "-", { label: "Close Playlist", key: "F6", run: () => togglePlaylist(false) }];
+  ...listItems(), "-", { label: "Close Playlist", key: "F6", run: () => togglePlaylist(false) }];
 
 /** Up and Down go through the list, with Alt they move the file. */
 function onKey(event, i) {
   const by = { ArrowUp: -1, ArrowDown: 1 }[event.key];
   if (event.key === "Delete") remove();
-  else if (event.key === "Enter") player.command("playlist-play-index", i);
+  else if (event.ctrlKey && event.key.toLowerCase() === "a") select(shown());
+  else if (event.key === "Enter" && !event.ctrlKey) player.command("playlist-play-index", i);
   else if (!by) return;
   else if (event.altKey) moveTo((from) => from + by);
   else {

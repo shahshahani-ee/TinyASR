@@ -57,4 +57,4 @@ export function open(items, add = false) {
   return items.length ? invoke("open", { items, add }).catch(complain) : undefined;
 }
 export const pickFiles = async (add = false) => open(await invoke("pick_files"), add);
-export const pickFolder = async () => open(await invoke("pick_folder"));
+export const pickFolder = async (add = false) => open(await invoke("pick_folder"), add);

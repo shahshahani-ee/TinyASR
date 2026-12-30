@@ -7,7 +7,7 @@ use serde::Deserialize;
 use speech::error::{Error, Result};
 use speech::export::Cue;
 
-use crate::mpv::{Event, Mpv};
+use crate::mpv::{End, Event, Mpv};
 use crate::track;
 
 const LOOK: Duration = Duration::from_millis(100);
@@ -115,8 +115,11 @@ impl TextTrack {
             let quit = || drop(mpv.command(&["quit"]));
             match event {
                 Event::Shutdown => return None,
-                Event::Ended(e) => {
-                    failure = e;
+                Event::Ended(end) => {
+                    failure = match end {
+                        End::Failed(e) => Some(e),
+                        End::Finished | End::Stopped => None,
+                    };
                     quit();
                 }
                 Event::Loaded => {
