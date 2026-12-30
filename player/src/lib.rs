@@ -10,6 +10,9 @@ mod speech_commands;
 pub mod subtitles;
 pub mod tap;
 mod throttle;
+mod track;
+pub mod translation;
+mod translation_commands;
 mod video_window;
 
 use std::path::{Path, PathBuf};
@@ -23,6 +26,8 @@ use windows::Win32::UI::WindowsAndMessaging::EndMenu;
 use crate::player::Player;
 use crate::previews::Previews;
 use crate::subtitles::Subtitles;
+use crate::translation::Translation;
+use crate::translation::packs::Packs;
 use crate::video_window::VideoWindow;
 
 /// Where languages are kept instead of TinyASR's data folder (for tests and portable use).
@@ -38,6 +43,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         Some(dir) => PathBuf::from(dir),
         None => app.path().local_data_dir()?.join(TINYASR),
     };
+    let translation = Translation::new(Packs::new(languages.clone()));
     let library = Arc::new(Library::new(Store::new(languages)));
     let resume = app.path().app_local_data_dir()?.join("positions");
     let pictures = app
@@ -51,10 +57,13 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         let (handle, mpv) = (app.handle().clone(), player.mpv.clone());
         move || {
             let speech = handle.clone();
-            // What is recognized belongs to the file before.
+            // What is recognized and translated belongs to the file before.
             let stop = || {
                 if let Some(subtitles) = speech.try_state::<Subtitles>() {
                     subtitles.stop();
+                }
+                if let Some(translation) = speech.try_state::<Translation>() {
+                    translation.leave();
                 }
                 if let Some(previews) = speech.try_state::<Previews>() {
                     previews.close();
@@ -69,6 +78,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(Previews::default());
     app.manage(Subtitles::new(library.clone()));
     app.manage(library);
+    app.manage(translation);
     open_later(app.handle(), files);
     Ok(())
 }
@@ -152,12 +162,22 @@ pub fn run() {
             speech_commands::start_speech,
             speech_commands::stop_speech,
             speech_commands::save_speech,
+            translation_commands::translation_languages,
+            translation_commands::start_translation,
+            translation_commands::stop_translation,
+            translation_commands::save_translation,
         ])
         .build(tauri::generate_context!());
     match app {
         Ok(app) => app.run(|app, event| {
-            if let (RunEvent::Exit, Some(subtitles)) = (event, app.try_state::<Subtitles>()) {
+            if !matches!(event, RunEvent::Exit) {
+                return;
+            }
+            if let Some(subtitles) = app.try_state::<Subtitles>() {
                 subtitles.clean_up();
+            }
+            if let Some(translation) = app.try_state::<Translation>() {
+                translation.clean_up();
             }
         }),
         Err(e) => {

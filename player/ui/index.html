@@ -13,6 +13,7 @@
   <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path d="M15.500 9a4.300 4.300 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></symbol>
   <symbol id="i-muted" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="m16 9.500 5 5m0-5-5 5"/></symbol>
   <symbol id="i-speech" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4.500v15M16 8v8M20 10.500v3"/></symbol>
+  <symbol id="i-translate" viewBox="0 0 24 24"><path d="M3 6h10M8 3.500V6M11 6c-.8 4-3.500 7-7.500 8.500M5 6c.9 3.200 3 5.700 6 7.200M11.500 20.500l4.500-11 4.500 11M13 17h6"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="m6.500 6.500 11 11m0-11-11 11"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="m14.500 6-6 6 6 6"/></symbol>
   <symbol id="i-forward" viewBox="0 0 24 24"><path d="m9.500 6 6 6-6 6"/></symbol>
@@ -57,11 +58,7 @@
 
 <p id="waiting" role="status" hidden></p>
 
-<div id="chip" hidden>
-  <svg class="icon" aria-hidden="true"><use href="#i-speech"/></svg><span id="chip-text" role="status"></span>
-  <button type="button" id="chip-stop" class="frame" aria-label="Stop" title="Stop"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
-  <div id="chip-progress"><i></i></div>
-</div>
+<div id="chips"></div>
 
 <footer id="bar">
   <div id="line">
@@ -85,6 +82,7 @@
     <span id="hdr" class="badge" hidden>HDR</span><span id="video-codec" class="badge" hidden></span><span id="audio-codec" class="badge" hidden></span><span id="channels" class="badge" hidden></span>
     <span class="gap"></span>
     <button type="button" id="speech" class="small" aria-label="Subtitles from speech" title="Subtitles from speech (S). Right-click for its settings"><svg class="icon" aria-hidden="true"><use href="#i-speech"/></svg></button>
+    <button type="button" id="translate" class="small" aria-label="Translate the subtitles" title="Translate the subtitles (Shift+S). Right-click for its settings"><svg class="icon" aria-hidden="true"><use href="#i-translate"/></svg></button>
     <button type="button" id="subtitles" class="small" aria-label="Subtitles on or off" title="Subtitles on or off (Alt+H)"><svg class="icon" aria-hidden="true"><use href="#i-captions"/></svg></button>
     <button type="button" id="streams" class="small" aria-label="Select a stream" title="Select a stream" aria-haspopup="menu"><svg class="icon" aria-hidden="true"><use href="#i-tracks"/></svg></button>
     <button type="button" id="list" class="small" aria-label="Playlist" title="Playlist (F6)" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-playlist"/></svg></button>

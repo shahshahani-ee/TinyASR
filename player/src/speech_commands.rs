@@ -15,10 +15,10 @@ use crate::subtitles::{Report, Subtitles};
 
 /// The page numbers its jobs, so that the last word of one it has ended is not taken for the next one's.
 #[derive(Clone, Serialize)]
-struct Numbered {
-    job: u32,
+pub struct Numbered<R> {
+    pub job: u32,
     #[serde(flatten)]
-    report: Report,
+    pub report: R,
 }
 
 #[tauri::command]
@@ -49,7 +49,7 @@ pub fn start_speech(
     job: u32,
     language: Option<Language>,
 ) -> Result<()> {
-    let send = move |report| drop(handle.emit("speech", Numbered { job, report }));
+    let send = move |report: Report| drop(handle.emit("speech", Numbered { job, report }));
     subtitles.start(player.mpv.clone(), job, language, send)
 }
 
@@ -68,6 +68,16 @@ pub fn save_speech(
     if subtitles.is_empty() {
         return Ok(None);
     }
+    save(&handle, &player, "", |format| subtitles.write(format))
+}
+
+/// Asks where to save subtitles; `ending` goes between the name of the video and ".srt".
+pub fn save(
+    handle: &AppHandle,
+    player: &Player,
+    ending: &str,
+    write: impl Fn(Format) -> String,
+) -> Result<Option<PathBuf>> {
     let playing = player
         .mpv
         .get("path")
@@ -80,7 +90,7 @@ pub fn save_speech(
         .dialog()
         .file()
         .set_title("Save subtitles")
-        .set_file_name(format!("{name}.srt"));
+        .set_file_name(format!("{name}{ending}.srt"));
     if let Some(dir) = playing.parent().filter(|d| d.is_dir()) {
         dialog = dialog.set_directory(dir);
     }
@@ -98,6 +108,6 @@ pub fn save_speech(
         .into_iter()
         .find(|f| is(*f))
         .unwrap_or(Format::Srt);
-    std::fs::write(&path, subtitles.write(format)).map_err(io("Couldn't save the subtitles"))?;
+    std::fs::write(&path, write(format)).map_err(io("Couldn't save the subtitles"))?;
     Ok(Some(path))
 }

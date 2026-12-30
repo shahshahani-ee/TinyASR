@@ -4,6 +4,7 @@ import * as act from "./actions.js";
 import { addPages, closeDialog } from "./dialog.js";
 import * as player from "./player.js";
 import * as speech from "./speech.js";
+import * as translation from "./translation.js";
 import { clock, el, megabytes, nameOf, saved } from "./util.js";
 
 const KEYS = [
@@ -12,7 +13,7 @@ const KEYS = [
   ["Ctrl+Backspace, Shift+Backspace", "To the middle, 30 s before the end"], ["Home, End", "Previous, next subtitle"], ["D, F", "Previous, next frame"],
   ["Page Up, Down", "Previous, next file"], ["H", "Chapters"], ["Up, Down, wheel", "Volume"], ["M", "Mute"], ["X, C, Z", "Slower, faster, normal speed"],
   ["[ and ]", "Repeat from here (A), up to here (B)"], ["\\", "Stop repeating"], ["Enter, middle click", "Full screen and back"], ["Ctrl+Enter", "Full screen, stretched"], ["1 to 4", "Window 0.5×, 1×, 1.5×, 2×"],
-  ["6, 8", "Maximize, fit the window to the video"], ["Ctrl+T", "Stay on top"], ["S", "Subtitles from speech"], ["Alt+L, Alt+H", "Next subtitles, show or hide them"],
+  ["6, 8", "Maximize, fit the window to the video"], ["Ctrl+T", "Stay on top"], ["S", "Subtitles from speech"], ["Shift+S", "Translate the subtitles"], ["Alt+L, Alt+H", "Next subtitles, show or hide them"],
   ["Alt+O", "Load subtitles"], [", and .", "Subtitles earlier, later"], ["/", "Subtitles on time"], ["Alt+Up, Down", "Subtitles higher, lower"], ["Alt+Page Up, Down", "Subtitles larger, smaller"],
   ["A", "Next sound track"], ["Shift+, and Shift+.", "Sound earlier, later"], ["Shift+E", "Equalizer"], ["W, E", "Brightness"], ["R, T", "Contrast"], ["Y, U", "Saturation"], ["I, O", "Hue"], ["Q", "Normal colors"],
   ["Ctrl+F6", "Next aspect ratio"], ["Alt+K", "Turn the picture"], ["Numpad 9, 1, 5", "Zoom in, out, normal"], ["Ctrl+E", "Save the picture"],
@@ -26,7 +27,8 @@ function preferences() {
     { label: "Decode on the graphics card", on: saved.get("hwdec", true), stay: true, run: act.toggleHardware },
     { label: "Even out loud and quiet sound", on: even, stay: true, run: () => act.evenLoudness(!even) },
     { label: "Make subtitles from speech for files without any", on: auto, stay: true, run: () => { saved.set("speech-auto", !auto); if (!auto) speech.startIfWanted(); } },
-    { label: "Spoken language", hint: speech.chosen()?.name ?? "Find out by listening", page: "languages" }, "-",
+    { label: "Spoken language", hint: speech.chosen()?.name ?? "Find out by listening", page: "languages" },
+    { label: "Translate subtitles", hint: translation.chosen() ? `Into ${translation.chosen().name}` : "", page: "translation" }, "-",
     { label: "Keys", page: "about" },
   ] };
 }
@@ -44,27 +46,50 @@ function speechPage() {
   ] };
 }
 
-function languages() {
+function translationPage() {
+  const chosen = translation.chosen();
+  return { title: "Translate subtitles", items: [
+    { note: "Translated on this PC, with TinyTranslate. Nothing is sent anywhere. Files without subtitles get them from speech first." },
+    translation.isOn() ? { label: "Stop", hint: translation.summary(), stay: true, run: translation.stop } : { label: "Start", hint: "Shift+S", disabled: !player.isPlaying(), run: translation.start },
+    { label: "Translate into", hint: chosen ? chosen.name : "Choose", page: "targets" },
+    { label: "Show the original too", on: translation.showsBoth(), stay: true, run: translation.toggleBoth },
+    { label: "For every file with subtitles", on: translation.isAuto(), stay: true, run: translation.toggleAuto },
+    { label: "Save as a file…", disabled: !translation.hasText(), run: translation.save },
+  ] };
+}
+
+/** A list of languages that can be searched. `first`: buttons above it. */
+function picker(title, languages, isChosen, choose, first = []) {
   const list = el("div");
   const input = el("input", { type: "search", placeholder: "Search languages", "aria-label": "Search languages" });
   const fill = () => {
     const wanted = input.value.trim().toLowerCase();
-    const all = speech.languages().filter((l) => `${l.name} ${l.native} ${l.code}`.toLowerCase().includes(wanted));
+    const all = languages.filter((l) => `${l.name} ${l.native} ${l.code}`.toLowerCase().includes(wanted));
     const row = (l) => {
       const label = l.native && l.native !== l.name ? `${l.name}, ${l.native}` : l.name;
-      const button = el("button", { type: "button", className: "item", onclick: () => { closeDialog(); speech.choose(l); } },
+      const button = el("button", { type: "button", className: "item", onclick: () => { closeDialog(); choose(l); } },
         el("span", { textContent: label }), l.installed ? null : el("small", { textContent: `Download ${megabytes(l.bytes)}` }));
-      button.setAttribute("aria-pressed", speech.chosen()?.code === l.code && speech.chosen()?.model === l.model);
+      button.setAttribute("aria-pressed", isChosen(l));
       return button;
     };
     const group = (title, some) => (some.length ? [el("h3", { textContent: title }), ...some.map(row)] : []);
-    const auto = el("button", { type: "button", className: "item", "aria-pressed": !speech.chosen(), onclick: () => { closeDialog(); speech.choose(null); } }, el("span", { textContent: "Find out by listening" }));
-    list.replaceChildren(...(wanted ? [] : [auto]), ...group("On this PC", all.filter((l) => l.installed)), ...group("To download", all.filter((l) => !l.installed)),
+    list.replaceChildren(...(wanted ? [] : first), ...group("On this PC", all.filter((l) => l.installed)), ...group("To download", all.filter((l) => !l.installed)),
       ...(all.length ? [] : [el("p", { className: "note", textContent: "No language found." })]));
   };
   input.oninput = fill;
   fill();
-  return { title: "Spoken language", items: [el("div", { className: "field" }, input), list] };
+  return { title, items: [el("div", { className: "field" }, input), list] };
+}
+
+function languages() {
+  const chosen = speech.chosen();
+  const auto = el("button", { type: "button", className: "item", "aria-pressed": !chosen, onclick: () => { closeDialog(); speech.choose(null); } }, el("span", { textContent: "Find out by listening" }));
+  return picker("Spoken language", speech.languages(), (l) => chosen?.code === l.code && chosen?.model === l.model, speech.choose, [auto]);
+}
+
+function targets() {
+  const all = translation.languages().map((l) => ({ ...l, installed: !l.bytes }));
+  return picker("Translate into", all, (l) => translation.chosen()?.code === l.code, translation.choose);
 }
 
 function address() {
@@ -109,10 +134,10 @@ function information() {
 }
 
 const about = () => ({ title: "About Tiny Player", items: [
-  { note: "Tiny Player 0.1.1. Plays with mpv, and makes subtitles from speech with TinyASR. Free software under the GPL, version 3." },
+  { note: "Tiny Player 0.1.1. Plays with mpv, and makes subtitles from speech with TinyASR and translates them with TinyTranslate. Free software under the GPL, version 3." },
   ...KEYS.map(([value, fact]) => ({ fact, value })),
 ] });
 
 export function addAllPages() {
-  addPages({ preferences, speech: speechPage, languages, address, information, about });
+  addPages({ preferences, speech: speechPage, languages, translation: translationPage, targets, address, information, about });
 }

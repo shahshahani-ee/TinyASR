@@ -4,6 +4,7 @@ pub mod capture;
 pub mod catalog;
 pub mod conversation;
 pub mod decode;
+pub mod download;
 pub mod engine;
 pub mod error;
 pub mod export;

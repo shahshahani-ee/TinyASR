@@ -22,6 +22,14 @@ const CUE_GAP: f32 = 0.8;
 /// Columns from which the end of a sentence ends a subtitle.
 const CUE_SENTENCE: usize = 30;
 
+/// One subtitle.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Cue {
+    pub start: f32,
+    pub end: f32,
+    pub text: String,
+}
+
 impl Format {
     pub fn extension(self) -> &'static str {
         match self {
@@ -42,14 +50,23 @@ impl Format {
     pub fn write(self, words: &[Word]) -> String {
         match self {
             Format::Txt => format!("{}\n", named_text(words).trim()),
-            Format::Srt => subtitles(words, "", ',', |cue| match cue[0].speaker {
+            Format::Srt => srt(&to_cues(words, |cue| match cue[0].speaker {
                 Some(s) => format!("{}: {}", name(s), text(cue)),
                 None => text(cue),
-            }),
-            Format::Vtt => subtitles(words, "WEBVTT\n\n", '.', |cue| {
-                let text = text(cue).replace('&', "&amp;").replace('<', "&lt;");
+            })),
+            Format::Vtt => vtt(&to_cues(words, |cue| {
+                let text = escaped(&text(cue));
                 cue[0].speaker.map_or(text.clone(), |s| format!("<v {}>{text}", name(s)))
-            }),
+            })),
+        }
+    }
+
+    /// The same for subtitles that are not made of timed words.
+    pub fn write_cues(self, cues: &[Cue]) -> String {
+        match self {
+            Format::Txt => cues.iter().map(|c| format!("{}\n", c.text)).collect(),
+            Format::Srt => srt(cues),
+            Format::Vtt => vtt(&cues.iter().map(|c| Cue { text: escaped(&c.text), ..c.clone() }).collect::<Vec<_>>()),
         }
     }
 }
@@ -98,7 +115,7 @@ fn columns(s: &str) -> usize {
     s.chars().map(|c| if matches!(c, '\u{1100}'..='\u{11ff}' | '\u{2e80}'..='\u{d7ff}' | '\u{f900}'..='\u{faff}' | '\u{ff00}'..='\u{ff60}') { 2 } else { 1 }).sum()
 }
 
-fn ends_sentence(s: &str) -> bool {
+pub fn ends_sentence(s: &str) -> bool {
     s.trim_end_matches(['"', '\'', '”', '»', '」', ')']).ends_with(['.', '!', '?', '…', '。', '！', '？', '؟', '۔', '।', '።', '။', '։'])
 }
 
@@ -128,21 +145,41 @@ fn cues(words: &[Word]) -> Vec<&[Word]> {
     out
 }
 
-fn subtitles(words: &[Word], header: &str, decimal: char, show: impl Fn(&[Word]) -> String) -> String {
+/// Words as subtitles of a readable length, in order of their start.
+pub fn cues_of(words: &[Word]) -> Vec<Cue> {
+    to_cues(words, text)
+}
+
+fn to_cues(words: &[Word], show: impl Fn(&[Word]) -> String) -> Vec<Cue> {
+    let cue = |c: &[Word]| Cue { start: c[0].start, end: c[c.len() - 1].end, text: show(c) };
+    let mut cues: Vec<Cue> = cues(words).into_iter().map(cue).collect();
     // speakers overlap, but subtitles must be in order of their start
-    let mut cues = cues(words);
-    cues.sort_by(|a, b| a[0].start.total_cmp(&b[0].start));
+    cues.sort_by(|a, b| a.start.total_cmp(&b.start));
+    cues
+}
+
+fn escaped(text: &str) -> String {
+    text.replace('&', "&amp;").replace('<', "&lt;")
+}
+
+fn srt(cues: &[Cue]) -> String {
+    subtitles(cues, "", ',')
+}
+
+fn vtt(cues: &[Cue]) -> String {
+    subtitles(cues, "WEBVTT\n\n", '.')
+}
+
+fn subtitles(cues: &[Cue], header: &str, decimal: char) -> String {
     let mut out = String::from(header);
-    for (i, cue) in cues.into_iter().enumerate() {
-        let (start, end) = (cue[0].start, cue[cue.len() - 1].end);
+    for (i, Cue { start, end, text }) in cues.iter().enumerate() {
         // Writing to a String can't fail.
         let _ = write!(
             out,
-            "{}\n{} --> {}\n{}\n\n",
+            "{}\n{} --> {}\n{text}\n\n",
             i + 1,
-            timestamp(start, decimal),
-            timestamp(end.max(start), decimal),
-            show(cue)
+            timestamp(*start, decimal),
+            timestamp(end.max(*start), decimal),
         );
     }
     out
@@ -182,6 +219,14 @@ mod tests {
         );
         assert!(Format::Vtt.write(&words).starts_with("WEBVTT\n\n1\n00:00:00.000 --> 00:00:01.000\n"));
         assert_eq!(Format::Srt.write(&[]), "");
+    }
+
+    #[test]
+    fn cues_are_written_in_every_format() {
+        let cues = [Cue { start: 1.0, end: 2.5, text: "A < B\nC".into() }];
+        assert_eq!(Format::Srt.write_cues(&cues), "1\n00:00:01,000 --> 00:00:02,500\nA < B\nC\n\n");
+        assert_eq!(Format::Vtt.write_cues(&cues), "WEBVTT\n\n1\n00:00:01.000 --> 00:00:02.500\nA &lt; B\nC\n\n");
+        assert_eq!(Format::Txt.write_cues(&cues), "A < B\nC\n");
     }
 
     #[test]

@@ -83,7 +83,8 @@ fn unzip(gz: &[u8]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
-fn threads() -> usize {
+/// How many threads a model should use.
+pub fn threads() -> usize {
     // Logical processors; two of them usually share a core.
     let logical = std::thread::available_parallelism().map_or(1, |n| n.get());
     (logical / 2).clamp(1, MAX_THREADS)

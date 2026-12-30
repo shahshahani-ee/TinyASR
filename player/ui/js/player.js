@@ -44,6 +44,9 @@ export const tracks = (type) => json("track-list", []).filter((t) => t.type === 
 /** The track made from speech. Known by its file (see src/subtitles.rs): a refreshed track loses its title. */
 export const isFromSpeech = (track) => (track["external-filename"] ?? "").includes("tiny-player-speech-");
 
+/** The track that is a translation of another one. */
+export const isTranslation = (track) => (track["external-filename"] ?? "").includes("tiny-player-translation-");
+
 /** The film that is shown; the cover of a record is none. */
 export const film = () => tracks("video").find((t) => t.selected && !t.albumart);
 export const hasVideo = () => !!film();

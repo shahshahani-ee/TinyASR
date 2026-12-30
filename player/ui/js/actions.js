@@ -96,6 +96,7 @@ export function nextTrack(type) {
 const languages = new Intl.DisplayNames(["en"], { type: "language", fallback: "code" });
 export function trackName(track) {
   if (player.isFromSpeech(track)) return "From speech";
+  if (player.isTranslation(track)) return "Translation";
   let language = "";
   try { language = track.lang && track.lang !== "und" ? languages.of(track.lang) : ""; } catch { /* not a language code */ }
   // the title of a file is only the end of its name

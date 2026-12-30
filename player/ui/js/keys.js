@@ -8,6 +8,7 @@ import { cycleTop } from "./on-top.js";
 import * as player from "./player.js";
 import { togglePlaylist } from "./playlist.js";
 import { toggle as toggleSpeech } from "./speech.js";
+import { toggle as toggleTranslation } from "./translation.js";
 
 const seek = (seconds) => () => act.seekBy(seconds);
 const color = (name, by) => () => act.adjust(name, by);
@@ -29,7 +30,7 @@ const KEYS = {
   Escape: () => { if (document.body.classList.contains("full")) act.toggleFull(false); else { togglePlaylist(false); toggleControl(false); } },
   1: () => act.fitWindow(0.5), 2: () => act.fitWindow(1), 3: () => act.fitWindow(1.5), 4: () => act.fitWindow(2), 6: () => act.windowButton("maximize"), 8: act.fitToVideo,
   "Ctrl+t": cycleTop,
-  s: toggleSpeech, l: () => act.nextTrack("sub"), "Alt+l": () => act.nextTrack("sub"), "Alt+h": act.toggleSubtitles, "Alt+o": act.addSubtitles, "Alt+b": () => act.toggleSaved("sub-bold"),
+  s: toggleSpeech, "Shift+s": toggleTranslation, l: () => act.nextTrack("sub"), "Alt+l": () => act.nextTrack("sub"), "Alt+h": act.toggleSubtitles, "Alt+o": act.addSubtitles, "Alt+b": () => act.toggleSaved("sub-bold"),
   ",": () => act.subtitleDelay(-0.5), ".": () => act.subtitleDelay(0.5), "/": act.subtitlesOnTime,
   "Alt+ArrowUp": () => act.moveSubtitles(-2), "Alt+ArrowDown": () => act.moveSubtitles(2), "Alt+Home": () => act.moveSubtitles(100),
   "Alt+PageUp": () => act.subtitleSize(0.1), "Alt+PageDown": () => act.subtitleSize(-0.1),
