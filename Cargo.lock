@@ -4159,7 +4159,7 @@ dependencies = [
 
 [[package]]
 name = "tiny-player"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "libloading 0.9.1",
  "serde",
@@ -4181,7 +4181,7 @@ version = "0.1.0"
 
 [[package]]
 name = "tinyasr-desktop"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serde",
  "serde_json",

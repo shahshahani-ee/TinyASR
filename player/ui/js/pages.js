@@ -134,7 +134,7 @@ function information() {
 }
 
 const about = () => ({ title: "About Tiny Player", items: [
-  { note: "Tiny Player 0.1.1. Plays with mpv, and makes subtitles from speech with TinyASR and translates them with TinyTranslate. Free software under the GPL, version 3." },
+  { note: "Tiny Player 0.1.2. Plays with mpv, and makes subtitles from speech with TinyASR and translates them with TinyTranslate. Free software under the GPL, version 3." },
   ...KEYS.map(([value, fact]) => ({ fact, value })),
 ] });
 
