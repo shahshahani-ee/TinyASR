@@ -15,6 +15,7 @@ import { startRoom } from "./room.js";
 import { isSeeking, startSeekbar } from "./seekbar.js";
 import * as speech from "./speech.js";
 import { subtitlePosition } from "./subtitle-position.js";
+import * as translation from "./translation.js";
 import { startWaiting } from "./waiting.js";
 import { $, clock, clockLong, complain, invoke, listen, nameOf, saved, setIcon, toast } from "./util.js";
 
@@ -137,7 +138,7 @@ function drawPlay() {
   setIcon($("play"), paused ? "play" : "pause");
   $("play").setAttribute("aria-label", paused ? "Play" : "Pause");
   $("play").title = `${paused ? "Play" : "Pause"} (Space)`;
-  for (const id of ["stop", "previous", "next", "time", "speech", "subtitles", "streams"]) $(id).disabled = !player.isPlaying();
+  for (const id of ["stop", "previous", "next", "time", "speech", "translate", "subtitles", "streams"]) $(id).disabled = !player.isPlaying();
 }
 
 function drawVolume() {
@@ -221,10 +222,11 @@ async function onLoaded() {
   toast(from > RESUMED ? `${nameOf(path)}   goes on at ${clock(from)}` : nameOf(path), 2500, true);
   fitOnce();
   speech.startIfWanted();
+  translation.startIfWanted();
 }
 
 async function startFiles() {
-  await listen("opening", () => { opening = "…"; speech.reset(); });
+  await listen("opening", () => { opening = "…"; speech.reset(); translation.reset(); });
   await listen("loaded", onLoaded);
   await listen("ended", ({ error }) => {
     opening = "";
@@ -262,6 +264,7 @@ async function start() {
   await startFiles();
   await startWaiting();
   await speech.startSpeech();
+  await translation.startTranslation();
   await player.start();
   if (player.isPlaying()) await onLoaded();
   startRoom();

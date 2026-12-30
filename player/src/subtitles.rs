@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use speech::engine::{self, Update, Word};
-use speech::error::{Error, Result, io, lock};
+use speech::error::{Error, Result, lock};
 use speech::export::Format;
 use speech::library::{Language, Library, guarded, known};
 use speech::resample::RATE;
@@ -16,6 +16,7 @@ use speech::resample::RATE;
 use crate::coverage::{Coverage, settled};
 use crate::mpv::Mpv;
 use crate::tap::Tap;
+use crate::track;
 
 /// Time between updates of the subtitle track.
 const REFRESH: Duration = Duration::from_millis(1500);
@@ -48,13 +49,24 @@ pub enum Report {
     Off,
 }
 
+/// What was said so far, in the file that plays.
+#[derive(Clone, Default)]
+pub struct Spoken {
+    pub words: Arc<Mutex<Vec<Word>>>,
+    /// As soon as it is known.
+    pub language: Arc<Mutex<Option<Language>>>,
+    /// Whether there will be no more words, for whatever reason.
+    pub ended: Arc<AtomicBool>,
+    /// What its subtitle track is made from.
+    pub file: PathBuf,
+}
+
 /// One run of the recognizer. Each has its own words and file, so that a late one can't spoil the next one's.
 #[derive(Default)]
 struct Job {
     number: u32,
     stop: Arc<AtomicBool>,
-    words: Arc<Mutex<Vec<Word>>>,
-    file: PathBuf,
+    spoken: Spoken,
     /// What decodes the sound now; ending it ends a wait for a slow connection too.
     decoder: Arc<Mutex<Weak<Mpv>>>,
 }
@@ -62,6 +74,8 @@ struct Job {
 impl Job {
     fn end(&self) {
         self.stop.store(true, Ordering::Relaxed);
+        // Its last words may still come, but nobody needs to wait for them.
+        self.spoken.ended.store(true, Ordering::Release);
         let decoder = lock(&self.decoder).upgrade();
         if let Some(mpv) = decoder {
             // Fails if it has just ended by itself.
@@ -136,13 +150,15 @@ impl Subtitles {
         let source = Source::playing(&mpv)?;
         {
             let _showing = lock(&self.showing);
-            remove_track(&mpv, &job.file);
-            remove_file(&job.file);
+            track::remove(&mpv, &job.spoken.file);
+            track::remove_file(&job.spoken.file);
         }
-        let name = format!("tiny-player-speech-{}-{number}.srt", std::process::id());
         *job = Job {
             number,
-            file: std::env::temp_dir().join(name),
+            spoken: Spoken {
+                file: track::new_file(track::SPEECH, number),
+                ..Spoken::default()
+            },
             ..Job::default()
         };
         let work = Work {
@@ -150,18 +166,21 @@ impl Subtitles {
             source,
             stop: job.stop.clone(),
             library: self.library.clone(),
-            file: job.file.clone(),
-            words: job.words.clone(),
+            spoken: job.spoken.clone(),
             decoder: job.decoder.clone(),
             showing: self.showing.clone(),
         };
-        std::thread::spawn(move || match guarded(|| work.run(language, &report)) {
-            // A decoder that was ended may say so in its own way.
-            Err(_) if work.stop.load(Ordering::Relaxed) => report(Report::Off),
-            Err(e) => report(Report::Failed {
-                message: e.to_string(),
-            }),
-            Ok(()) => {}
+        std::thread::spawn(move || {
+            let result = guarded(|| work.run(language, &report));
+            work.spoken.ended.store(true, Ordering::Release);
+            match result {
+                // A decoder that was ended may say so in its own way.
+                Err(_) if work.stop.load(Ordering::Relaxed) => report(Report::Off),
+                Err(e) => report(Report::Failed {
+                    message: e.to_string(),
+                }),
+                Ok(()) => {}
+            }
         });
         Ok(())
     }
@@ -180,13 +199,19 @@ impl Subtitles {
         }
     }
 
+    /// What is being recognized, or was last.
+    pub fn spoken(&self) -> Option<Spoken> {
+        let job = lock(&self.job);
+        (job.number > 0).then(|| job.spoken.clone())
+    }
+
     /// The subtitles made so far.
     pub fn write(&self, format: Format) -> String {
-        format.write(&lock(&lock(&self.job).words))
+        format.write(&lock(&lock(&self.job).spoken.words))
     }
 
     pub fn is_empty(&self) -> bool {
-        lock(&lock(&self.job).words).is_empty()
+        lock(&lock(&self.job).spoken.words).is_empty()
     }
 
     /// Leaves nothing behind.
@@ -194,7 +219,7 @@ impl Subtitles {
         let job = lock(&self.job);
         job.end();
         let _showing = lock(&self.showing);
-        remove_file(&job.file);
+        track::remove_file(&job.spoken.file);
     }
 }
 
@@ -202,11 +227,6 @@ impl Drop for Subtitles {
     fn drop(&mut self) {
         self.clean_up();
     }
-}
-
-fn remove_file(file: &Path) {
-    // Mostly there is none.
-    let _ = std::fs::remove_file(file);
 }
 
 /// The recognizer's mpv has the same working folder, but the playing one may have been given a relative path.
@@ -224,8 +244,7 @@ struct Work {
     source: Source,
     stop: Arc<AtomicBool>,
     library: Arc<Library>,
-    file: PathBuf,
-    words: Arc<Mutex<Vec<Word>>>,
+    spoken: Spoken,
     decoder: Arc<Mutex<Weak<Mpv>>>,
     showing: Arc<Mutex<()>>,
 }
@@ -283,6 +302,7 @@ impl Work {
         if !installed {
             return Ok(());
         }
+        *lock(&self.spoken.language) = Some(language.clone());
         let models = self
             .library
             .engine
@@ -338,7 +358,7 @@ impl Work {
         }
         track.refresh(true);
         report(Report::Done {
-            words: lock(&self.words).len(),
+            words: lock(&self.spoken.words).len(),
         });
         Ok(())
     }
@@ -383,7 +403,7 @@ impl Track<'_> {
     }
 
     fn drop_from(&mut self, from: f32, until: f32) {
-        let mut words = lock(&self.work.words);
+        let mut words = lock(&self.work.spoken.words);
         let before = words.len();
         words.retain(|w| !(from..until).contains(&w.start));
         self.changed |= words.len() != before;
@@ -401,7 +421,7 @@ impl Track<'_> {
             return;
         };
         self.times.extend(new.iter().map(|w| (w.start, w.end)));
-        let mut words = lock(&self.work.words);
+        let mut words = lock(&self.work.spoken.words);
         let at = words.partition_point(|w| w.start <= first);
         words.splice(at..at, new);
         self.changed = true;
@@ -419,45 +439,22 @@ impl Track<'_> {
         if self.work.stop.load(Ordering::Relaxed) {
             return;
         }
-        let subtitles = Format::Srt.write(&lock(&self.work.words));
-        if std::fs::write(&self.work.file, subtitles)
-            .map_err(io(""))
-            .is_err()
-        {
+        let (mpv, file) = (&self.work.mpv, &self.work.spoken.file);
+        let subtitles = Format::Srt.write(&lock(&self.work.spoken.words));
+        if std::fs::write(file, subtitles).is_err() {
             return;
         }
-        let mpv = &self.work.mpv;
-        let shown = match find_track(mpv, &self.work.file) {
+        let shown = if track::is_translated(mpv) {
+            track::update_unseen(mpv, file)
+        } else if self.shown && track::find(mpv, file).is_some_and(|(_, selected)| !selected) {
             // Another one was chosen instead: this one is not wanted any more.
-            Some((_, false)) if self.shown => {
-                self.work.stop.store(true, Ordering::Relaxed);
-                return;
-            }
-            Some((id, _)) => mpv.command(&["sub-reload", &id.to_string()]),
-            None => mpv.command(&["sub-add", &self.work.file.to_string_lossy(), "select"]),
+            self.work.stop.store(true, Ordering::Relaxed);
+            return;
+        } else {
+            track::show(mpv, file)
         };
         self.shown |= shown.is_ok();
         self.changed = shown.is_err();
         self.refreshed = Instant::now();
-    }
-}
-
-/// The number of the track made from `file`, and whether it is the one shown.
-fn find_track(mpv: &Mpv, file: &Path) -> Option<(i64, bool)> {
-    let tracks: Vec<serde_json::Value> = serde_json::from_str(&mpv.get("track-list")?).ok()?;
-    let name = file.file_name()?.to_str()?;
-    tracks.iter().find_map(|t| {
-        let ours = t["type"] == "sub"
-            && t["external-filename"]
-                .as_str()
-                .is_some_and(|f| f.ends_with(name));
-        ours.then(|| Some((t["id"].as_i64()?, t["selected"].as_bool()?)))?
-    })
-}
-
-fn remove_track(mpv: &Mpv, file: &Path) {
-    if let Some((id, _)) = find_track(mpv, file) {
-        // Best effort: at worst an old track stays in the list.
-        let _ = mpv.command(&["sub-remove", &id.to_string()]);
     }
 }

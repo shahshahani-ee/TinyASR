@@ -1,5 +1,6 @@
 // Subtitles from speech: the button, the note about how far it is, languages and their download.
 
+import { chip } from "./chip.js";
 import * as player from "./player.js";
 import { goTo, openDialog, redraw } from "./dialog.js";
 import { $, clock, complain, invoke, listen, megabytes, saved, toast } from "./util.js";
@@ -8,10 +9,16 @@ import { $, clock, complain, invoke, listen, megabytes, saved, toast } from "./u
 const state = { phase: "off", job: Math.floor(Date.now() / 1000), // grows, also when the page is loaded again
   language: null, done: 0, downloaded: 0, text: false };
 let library = [];
+let note;
+let tell = () => {};
 
 const BUSY = ["detecting", "starting", "downloading", "working"];
 export const isRunning = () => BUSY.includes(state.phase);
+/** Words are coming, or will soon: the language is there and known, or being found out. */
+export const isRecognizing = () => ["starting", "working"].includes(state.phase);
 export const hasText = () => state.text;
+/** Calls `on` with "started" when recognizing begins, and "off" when nothing comes of it. */
+export const onPhase = (on) => { tell = on; };
 
 const same = (a, b) => a && b && a.model === b.model && a.code === b.code;
 /** Every language with each model that has it. */
@@ -40,13 +47,11 @@ function change(next) {
   const running = isRunning();
   const total = state.phase === "downloading" ? lookUp(state.language)?.bytes : player.number("duration");
   const part = state.phase === "downloading" ? state.downloaded : state.phase === "working" ? state.done : 0;
-  $("chip").hidden = !running;
-  $("chip").classList.toggle("quiet", state.phase === "working");
-  if ($("chip-text").textContent !== summary()) $("chip-text").textContent = summary();
-  $("chip-progress").firstElementChild.style.scale = `${total ? Math.min(1, part / total) : 0} 1`;
+  note.show(running ? summary() : "", total ? part / total : 0, state.phase === "working");
   $("speech").classList.toggle("on", running || state.phase === "done");
   $("speech").setAttribute("aria-pressed", running || state.phase === "done");
   redraw();
+  if (state.phase === "off") tell("off");
 }
 
 function run(language) {
@@ -104,7 +109,8 @@ async function onReport({ job, type, ...report }) {
   if (job !== state.job) return;
   if (type === "language") {
     change({ language: report, phase: report.installed ? "starting" : "downloading", downloaded: 0 });
-    if (!report.installed) invoke("download_model", { model: report.model }).catch((e) => { change({ phase: "off" }); complain(e); });
+    if (report.installed) tell("started");
+    else invoke("download_model", { model: report.model }).catch((e) => { change({ phase: "off" }); complain(e); });
   } else if (type === "progress") change({ phase: "working", done: report.done, text: true });
   else if (type === "done") {
     change({ phase: "done", text: report.words > 0 });
@@ -129,9 +135,9 @@ async function onDownload({ type, model, bytes, message }) {
 }
 
 export async function startSpeech() {
+  note = chip("speech", stop);
   await Promise.all([listen("speech", onReport), listen("download", onDownload)]);
   library = await invoke("library");
   $("speech").onclick = toggle;
   $("speech").oncontextmenu = (event) => { event.preventDefault(); event.stopPropagation(); openDialog("speech"); };
-  $("chip-stop").onclick = stop;
 }

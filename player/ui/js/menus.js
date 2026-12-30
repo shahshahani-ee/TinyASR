@@ -10,6 +10,7 @@ import { isShown as isListShown, togglePlaylist } from "./playlist.js";
 import * as recent from "./recent.js";
 import * as speech from "./speech.js";
 import { subtitlePosition } from "./subtitle-position.js";
+import * as translation from "./translation.js";
 import { clock, complain, invoke, listen, nameOf, saved } from "./util.js";
 
 const LONGEST = 70; // characters of a name in a menu
@@ -92,9 +93,11 @@ export const streams = () => [sub("Audio", trackItems("audio", "aid"), !player.t
 
 function subtitles() {
   const running = speech.isRunning();
+  const translating = translation.isOn();
   return [sub("Add/Select Subtitles", [item("Load Subtitle...", "Alt+O", act.addSubtitles), item("Cycle Subtitle", "Alt+L", () => act.nextTrack("sub")), LINE, ...subtitleTracks()]),
     item("Show/Hide Subtitles", "Alt+H", act.toggleSubtitles, { on: player.flag("sub-visibility") }), LINE,
-    sub("Subtitles from Speech", [item(running ? "Stop" : "Start", "S", running ? speech.stop : speech.start), item("Settings and Language...", "", () => openDialog("speech")), item("Save as File...", "", speech.save, { off: !speech.hasText() })]), LINE,
+    sub("Subtitles from Speech", [item(running ? "Stop" : "Start", "S", running ? speech.stop : speech.start), item("Settings and Language...", "", () => openDialog("speech")), item("Save as File...", "", speech.save, { off: !speech.hasText() })]),
+    sub("Translate Subtitles", [item(translating ? "Stop" : "Start", "Shift+S", translation.toggle), item("Settings and Language...", "", () => openDialog("translation")), item("Show the Original Too", "", translation.toggleBoth, { on: translation.showsBoth() }), item("Save as File...", "", translation.save, { off: !translation.hasText() })]), LINE,
     sub("Subtitle Style", [item("Use Bold Font", "Alt+B", () => act.toggleSaved("sub-bold"), { on: player.flag("sub-bold") }), item("Increase Font Size", "Alt+PgUp", () => act.subtitleSize(0.1)), item("Decrease Font Size", "Alt+PgDn", () => act.subtitleSize(-0.1)), sub("Font", fonts()), LINE,
       item("Default Position", "Alt+Home", () => subtitlePosition.move(100)), item("Move Up", "Alt+Up", () => subtitlePosition.move(-2)), item("Move Down", "Alt+Down", () => subtitlePosition.move(2))]),
     sub("Subtitle Sync", [item("Increase Subtitle Sync by 0.5 Sec.", ".", () => act.subtitleDelay(0.5)), item("Decrease Subtitle Sync by 0.5 Sec.", ",", () => act.subtitleDelay(-0.5)), item("Default Subtitle Sync", "/", act.subtitlesOnTime)])];

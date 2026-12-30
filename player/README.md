@@ -1,11 +1,12 @@
 # Tiny Player
 
 A video player for Windows, in the spirit of PotPlayer: it plays nearly any file, and can make subtitles from what is
-said in it, on your PC.
+said in it and translate them, on your PC.
 
 Playing is done by [mpv](https://mpv.io) with FFmpeg's decoders (build `20261228-git-ec8b33a694` of
 [zhongfly/mpv-winbuild](https://github.com/zhongfly/mpv-winbuild)). Speech is recognized by
 [tinyasr](https://github.com/dkaraush/tinyasr), as in TinyASR; both apps share the languages that were downloaded.
+Subtitles are translated by [TinyTranslate](https://github.com/dkaraush/tinytranslate).
 
 ## Subtitles from speech
 
@@ -13,6 +14,17 @@ Press **S** or the button in the bar. The language is found out by itself, or ch
 Recognizing starts where you are watching, runs far ahead of the playback, follows you when you jump, and then does the
 rest. The result is a normal subtitle track (size, height and timing can be changed) and can be saved as .srt, .vtt or
 .txt. It can also start by itself for every file without subtitles.
+
+## Translated subtitles
+
+Press **Shift+S** or the button in the bar, and choose one of 82 languages. What is shown is translated: subtitles in the
+film, a file beside it, or those made from speech, which are made first if there are none. Subtitles that are pictures
+(as on DVD and Blu-ray) can't be translated.
+
+It is done on your PC and nothing is sent anywhere; only the languages are downloaded, once: about 45 MB for the first
+pair and 10 MB for each further language. Like recognizing, it starts where you are watching and runs ahead. The
+original can be shown beneath, the result can be saved, and it can start by itself for every file with subtitles
+(Preferences > Translate subtitles).
 
 ## Window, menu and keys
 
@@ -49,11 +61,15 @@ npx @tauri-apps/cli@2 build      # ..\target\release\tiny-player.exe and an inst
 | `src/sound.rs` | the equalizer and evening out loudness |
 | `src/tap.rs` | the sound of a file for the recognizer, decoded by a second mpv |
 | `src/subtitles.rs`, `src/coverage.rs` | recognizing ahead of the playback; which parts are done |
+| `src/translation/` | translating: reading a track's lines, putting sentences together, the languages |
+| `src/track.rs` | the subtitle tracks the player makes itself |
+| `assets/translation.json` | the languages to translate, made by `tools/make_player_translation_catalog.py` |
 | `ui/` | the controls: plain HTML, CSS and JavaScript modules, no build step |
 
-`cargo test -p tiny-player` runs what needs no files; `tests/formats.rs` and `tests/speech.rs` say how to run the rest.
+`cargo test -p tiny-player` runs what needs no files; `tests/formats.rs`, `tests/speech.rs` and `tests/translation.rs` say how to run the rest.
 With `TINY_PLAYER_SILENT` set, a debug build makes no sound.
 
 ## License
 
 GPL-3.0-or-later. The mpv build it comes with is under the GPL too; its source is at the links above.
+TinyTranslate (`vendor/tinytranslate`) is under the Apache License 2.0.

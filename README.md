@@ -26,7 +26,8 @@ repository, and kept in `%LOCALAPPDATA%\app.tinyasr.desktop\models`. Set `TINYAS
 
 ## Tiny Player
 
-[`player/`](player/README.md) is a video player that uses the same speech recognition for subtitles.
+[`player/`](player/README.md) is a video player that uses the same speech recognition for subtitles, and
+translates them.
 
 ## Tiny Notes
 
@@ -73,6 +74,7 @@ the same with a tag like `notes-v0.4.0`.
 | `speech/src/library.rs` | the languages on this PC and their downloads |
 | `ui/` | the window: plain HTML, CSS and JavaScript, no build step |
 | `vendor/tinyasr/` | the library, unchanged, at the commit named in `speech/assets/catalog.json` (vendored because its repository carries ~2 GB of models) |
+| `vendor/tinytranslate/` | the library that translates subtitles, unchanged (Apache-2.0), at the commit named in `player/assets/translation.json` |
 
 To move to a newer tinyasr, replace `vendor/tinyasr` and the small models in `speech/assets/`, update the commit in
 `tools/make_catalog.py` and run it.
