@@ -1,14 +1,18 @@
 // What keys, buttons and menus do, with a note over the picture of what came of it.
 
+import * as effects from "./effects.js";
 import * as equalizer from "./equalizer.js";
+import { isOn } from "./options.js";
 import * as player from "./player.js";
-import { recent, toggleFavorite } from "./recent.js";
+import { folderOf, recent, toggleFavorite } from "./recent.js";
 import { around } from "./room.js";
 import { subtitlePosition } from "./subtitle-position.js";
 import { clamp, clock, complain, invoke, nameOf, saved, toast } from "./util.js";
 
 const VOLUME_MAX = 200;
 export const ASPECTS = [["Default Display AR (Recommended)", "no"], ["4:3", "4:3"], ["16:9", "16:9"], ["16:10", "16:10"], ["1.85:1", "1.85"], ["2.35:1", "2.35"]];
+const SHAPES_OF_FILMS = ["4:3", "16:9", "16:10", "1.85:1", "2.35:1"];
+export const SHAPES = SHAPES_OF_FILMS.map((name) => [name, name.split(":").reduce((a, b) => a / b)]);
 export const FONTS = ["sans-serif", "Segoe UI", "Arial", "Calibri", "Tahoma", "Verdana", "Georgia", "Times New Roman"];
 const COLORS = ["brightness", "contrast", "saturation", "gamma", "hue"];
 export const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3, 4];
@@ -34,6 +38,11 @@ export function favorite() {
   if (path) toast(toggleFavorite(path) ? "Added to favorites" : "Removed from favorites");
 }
 
+export function favoriteFolder() {
+  const folder = folderOf(player.text("path"));
+  if (folder) toast(toggleFavorite(folder) ? "Folder added to favorites" : "Folder removed from favorites");
+}
+
 /** `part`: 0 is the start, 1 the end. */
 export function seekTo(part) {
   const total = player.number("duration");
@@ -43,10 +52,13 @@ export const nearEnd = () => { const total = player.number("duration"); if (tota
 
 export function seekBy(seconds) {
   if (!player.isPlaying()) return;
-  player.command("seek", seconds, "relative+exact");
+  player.command("seek", seconds, isOn("keyframes") ? "relative+keyframes" : "relative+exact");
   const to = clamp((player.number("time-pos") ?? 0) + seconds, 0, player.number("duration") ?? Infinity);
   toast(`${seconds > 0 ? "+" : "−"}${Math.abs(seconds)} s   ${clock(to)}`);
 }
+
+/** To the next (1) or last (-1) picture that is stored whole. */
+export const toKeyframe = (direction) => { if (player.isPlaying()) player.command("seek", direction, "relative+keyframes"); };
 
 export function setVolume(volume) {
   const v = clamp(Math.round(volume), 0, VOLUME_MAX);
@@ -121,6 +133,23 @@ export function loopTo() {
   player.set("ab-loop-b", now);
   toast(`B: ${clock(now)}`);
 }
+/** Moves the start (a), the end (b) or both of the repeated part. */
+export function moveLoop(points, by) {
+  const at = Object.fromEntries(["a", "b"].map((p) => [p, player.number(`ab-loop-${p}`)]));
+  if (points.some((p) => at[p] === null)) return toast("There is no repeated part yet");
+  for (const p of points) at[p] = clamp(at[p] + by, 0, player.number("duration") ?? Infinity);
+  if (at.b !== null && at.a >= at.b) return toast("B has to be after A");
+  for (const p of points) player.set(`ab-loop-${p}`, at[p].toFixed(3));
+  toast(points.map((p) => `${p.toUpperCase()}: ${clock(at[p])}.${Math.floor((at[p] % 1) * 10)}`).join("   "));
+}
+export const resetLoop = (point) => player.set(`ab-loop-${point}`, "no");
+export function loopSubtitle() {
+  const [from, to] = [player.number("sub-start"), player.number("sub-end")];
+  if (from === null || to === null) return toast("No subtitle is shown now");
+  player.set("ab-loop-a", from);
+  player.set("ab-loop-b", to);
+  toast(`Repeats ${clock(from)} to ${clock(to)}`);
+}
 export function clearLoop() {
   player.set("ab-loop-a", "no");
   player.set("ab-loop-b", "no");
@@ -131,10 +160,45 @@ export function step(back = false) {
   player.command(back ? "frame-back-step" : "frame-step");
 }
 
-export function screenshot() {
+const REPEATS = [["Repeat off", "no", "no"], ["Repeats the playlist", "no", "inf"], ["Repeats this file", "inf", "no"]];
+export function setRepeat([label, file, list]) {
+  player.set("loop-file", file);
+  player.set("loop-playlist", list);
+  toast(label);
+}
+export const isRepeat = ([, file, list]) => (player.text("loop-file") === "inf") === (file === "inf") && (file === "inf" || (player.text("loop-playlist") === "inf") === (list === "inf"));
+export const [NO_REPEAT, REPEAT_LIST, REPEAT_FILE] = REPEATS;
+export const nextRepeat = () => setRepeat(REPEATS[(REPEATS.findIndex(isRepeat) + 1) % REPEATS.length]);
+
+export const showInFolder = () => invoke("show_in_folder").catch(complain);
+export function nextVideo() {
+  const all = player.tracks("video");
+  if (all.length > 1) player.set("vid", all[(all.findIndex((t) => t.selected) + 1) % all.length].id);
+}
+
+/** Of the film as it is, or of what is on the screen (`window`), with zoom and colors. */
+export function screenshot(window = false) {
   if (!player.hasPicture()) return;
-  player.command("screenshot");
+  player.command("screenshot", window === true ? "window" : isOn("picture-subtitles") ? "subtitles" : "video");
   toast("Picture saved in Pictures, Tiny Player");
+}
+
+export function setPictureFormat(format) {
+  player.set("screenshot-format", format);
+  saved.set("screenshot-format", format);
+}
+export const openPictures = () => invoke("open_pictures").catch(complain);
+
+export async function copyFrame() {
+  if (!player.hasPicture()) return;
+  try {
+    const picture = new Blob([await invoke("frame")], { type: "image/png" });
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": picture })]);
+    toast("Picture copied");
+  } catch (e) { complain(e); }
+}
+export function copyText(text, what) {
+  if (text) navigator.clipboard.writeText(text).then(() => toast(`${what} copied`), complain);
 }
 
 export function subtitleDelay(by) {
@@ -167,13 +231,49 @@ export function toggleEqualizer() {
   toast(`Equalizer ${equalizer.isOn() ? "on" : "off"}`);
 }
 
+let applying = Promise.resolve();
+/** Sets who decodes and the effects, one change after the other. */
+export function applyPicture() {
+  applying = applying.then(() => invoke("picture_filters", { onGraphicsCard: saved.get("hwdec", true), effects: effects.activeOf(effects.THREE_D, effects.PICTURE) }).catch(complain));
+  return applying;
+}
+
 export function toggleHardware() {
   const on = !saved.get("hwdec", true);
   saved.set("hwdec", on);
-  player.set("hwdec", on ? "auto-safe" : "no");
+  applyPicture();
 }
 
 // ---- the picture ----
+
+export function togglePicture(name) {
+  effects.toggleEffect(name);
+  applyPicture();
+  toast(`${effects.PICTURE[name]} ${effects.isActive(name) ? "on" : "off"}`);
+}
+export function setThreeD(name) {
+  effects.choose(effects.THREE_D, name);
+  applyPicture();
+}
+/** From off over by itself to always. */
+export const DEINTERLACING = [["Auto", "auto"], ["Enabled", "yes"], ["Disabled", "no"]];
+export function nextDeinterlacing() {
+  const [label, value] = DEINTERLACING[(DEINTERLACING.findIndex(([, v]) => player.text("deinterlace") === v) + 1) % DEINTERLACING.length];
+  player.set("deinterlace", value);
+  toast(`Deinterlacing: ${label.toLowerCase()}`);
+}
+
+/** What mpv wants to cut the middle of the picture out in this shape (width / height). */
+export function cropTo(shape) {
+  const video = player.json("video-params");
+  if (!video?.dw) return "";
+  const now = video.dw / video.dh;
+  const [width, height] = shape < now ? [video.w * (shape / now), video.h] : [video.w, video.h * (now / shape)];
+  // colors are stored for two pixels at a time
+  const [w, h] = [width, height].map((n) => Math.round(n / 2) * 2);
+  return `${w}x${h}+${Math.floor((video.w - w) / 4) * 2}+${Math.floor((video.h - h) / 4) * 2}`;
+}
+export const setCrop = (shape) => player.set("video-crop", shape ? cropTo(shape) : "");
 
 export function adjust(name, by) {
   const value = clamp((player.number(name) ?? 0) + by, -100, 100);
@@ -233,6 +333,19 @@ export function toggleSaved(name) {
   saved.set(name, player.flag(name) ? "no" : "yes");
   player.toggle(name);
 }
+/** Properties that are kept for the next start. */
+export function setSaved(name, value) {
+  player.set(name, value);
+  saved.set(name, value);
+}
+/** For subtitles made for a film that ran at another speed. */
+export function subtitlesMadeFor(rate) {
+  const film = player.number("container-fps");
+  if (!film) return toast("The speed of this film isn't known");
+  player.set("sub-speed", rate ? rate / film : 1);
+  toast(rate ? `Subtitles for ${rate} pictures per second` : "Subtitles at their own speed");
+}
+export const isMadeFor = (rate) => Math.abs((player.number("sub-speed") ?? 1) - rate / (player.number("container-fps") || Infinity)) < 0.0005;
 export const subtitlesOnTime = () => subtitleDelay(-(player.number("sub-delay") ?? 0));
 
 export function soundDelay(by) {
@@ -240,4 +353,17 @@ export function soundDelay(by) {
   player.set("audio-delay", delay);
   toast(delay ? `Sound ${Math.abs(delay)} s ${delay > 0 ? "later" : "earlier"}` : "Sound on time");
 }
+export function toggleSound(name) {
+  effects.toggleEffect(name);
+  equalizer.applySound();
+  toast(`${effects.SOUND[name]} ${effects.isActive(name) ? "on" : "off"}`);
+}
+export function setChannel(name) {
+  effects.choose(effects.CHANNELS, name);
+  equalizer.applySound();
+}
+export const toggleEven = () => {
+  evenLoudness(!saved.get("even-loudness", false));
+  toast(`Normalizer ${saved.get("even-loudness", false) ? "on" : "off"}`);
+};
 export const soundOnTime = () => soundDelay(-(player.number("audio-delay") ?? 0));

@@ -7,7 +7,8 @@ use std::time::Instant;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
-use crate::mpv::{Event, Mpv, Result};
+use crate::files::Recycling;
+use crate::mpv::{End, Event, Mpv, Result};
 use crate::previews::{self, Previews};
 use crate::throttle::Throttle;
 
@@ -23,7 +24,7 @@ pub const AUDIO: &[&str] = &[
     "flac", "m4a", "m4b", "mka", "mp2", "mp3", "mpc", "oga", "ogg", "opus", "spx", "tak", "thd",
     "tta", "wav", "wma", "wv",
 ];
-const PLAYLISTS: &[&str] = &["cue", "m3u", "m3u8", "pls"];
+pub const PLAYLISTS: &[&str] = &["cue", "m3u", "m3u8", "pls"];
 pub const SUBTITLES: &[&str] = &[
     "ass", "idx", "lrc", "mks", "sbv", "smi", "srt", "ssa", "sub", "sup", "ttml", "vtt",
 ];
@@ -36,9 +37,14 @@ const SCHEMES: &[&str] = &[
 const PROPERTIES: &[&str] = &[
     "ab-loop-a",
     "ab-loop-b",
+    "audio-channels",
     "audio-codec-name",
     "audio-delay",
+    "audio-device",
+    "audio-device-list",
     "audio-params",
+    "audio-pitch-correction",
+    "autocreate-playlist",
     "brightness",
     "cache-buffering-state",
     "chapter",
@@ -46,6 +52,7 @@ const PROPERTIES: &[&str] = &[
     "container-fps",
     "contrast",
     "current-tracks/sub/id",
+    "deband",
     "deinterlace",
     "demuxer-cache-time",
     "duration",
@@ -67,22 +74,33 @@ const PROPERTIES: &[&str] = &[
     "pause",
     "paused-for-cache",
     "playlist",
+    "prefetch-playlist",
     "saturation",
+    "screenshot-format",
     "secondary-sid",
     "seekable",
     "sid",
     "speed",
+    "sub-align-x",
+    "sub-ass-override",
     "sub-bold",
+    "sub-border-style",
     "sub-delay",
+    "sub-end",
     "sub-font",
     "sub-pos",
     "sub-scale",
+    "sub-spacing",
+    "sub-speed",
+    "sub-start",
+    "sub-text",
     "sub-visibility",
     "time-pos",
     "track-list",
     "video-aspect-override",
     "video-bitrate",
     "video-codec",
+    "video-crop",
     "video-pan-x",
     "video-pan-y",
     "video-params",
@@ -97,14 +115,18 @@ const SETTABLE: &[&str] = &[
     "ab-loop-a",
     "ab-loop-b",
     "aid",
+    "audio-channels",
     "audio-delay",
+    "audio-device",
+    "audio-pitch-correction",
+    "autocreate-playlist",
     "brightness",
     "chapter",
     "contrast",
+    "deband",
     "deinterlace",
     "gamma",
     "hue",
-    "hwdec",
     "keepaspect",
     "loop-file",
     "loop-playlist",
@@ -112,19 +134,30 @@ const SETTABLE: &[&str] = &[
     "panscan",
     "pause",
     "playlist-pos",
+    "prefetch-playlist",
+    "resume-playback",
     "saturation",
+    "screenshot-format",
     "secondary-sid",
+    "shuffle",
     "sid",
     "speed",
+    "stop-screensaver",
+    "sub-align-x",
+    "sub-ass-override",
     "sub-bold",
+    "sub-border-style",
     "sub-delay",
     "sub-font",
     "sub-pos",
     "sub-scale",
+    "sub-spacing",
+    "sub-speed",
     "sub-visibility",
     "time-pos",
     "vid",
     "video-aspect-override",
+    "video-crop",
     "video-margin-ratio-bottom",
     "video-margin-ratio-top",
     "video-pan-x",
@@ -156,7 +189,7 @@ const COMMANDS: &[&str] = &[
 ];
 /// Meant for one file; the next one starts without them.
 const PER_FILE: &str = "ab-loop-a,ab-loop-b,audio-delay,brightness,contrast,gamma,hue,saturation,speed,sub-delay,\
-    video-aspect-override,video-pan-x,video-pan-y,video-rotate,video-scale-x,video-scale-y,video-zoom";
+    sub-speed,video-aspect-override,video-crop,video-pan-x,video-pan-y,video-rotate,video-scale-x,video-scale-y,video-zoom";
 /// Media keys, also those of headsets and of Windows' own media controls.
 const MEDIA_KEYS: &[(&str, &str)] = &[
     ("PLAY", "cycle pause"),
@@ -250,6 +283,9 @@ impl Player {
 
 /// Keeps how far the current file was watched, before it is left. Not of short ones, nor when it is at its end.
 pub fn remember(mpv: &Mpv) {
+    if mpv.get("resume-playback").as_deref() == Some("no") {
+        return;
+    }
     // Not known: it never got as far as playing, and what was kept earlier still holds. So it is, for example, when
     // mpv opens a file a second time, as one of its folder.
     let Some((duration, percent)) = mpv.number("duration").zip(mpv.number("percent-pos")) else {
@@ -280,7 +316,7 @@ fn moves(order: &[usize]) -> Option<Vec<(usize, usize)>> {
     Some(all)
 }
 
-fn scheme(item: &str) -> Option<&str> {
+pub fn scheme(item: &str) -> Option<&str> {
     item.split_once("://").map(|(scheme, _)| scheme)
 }
 
@@ -291,7 +327,7 @@ fn is_openable(item: &str) -> bool {
     }
 }
 
-fn has_extension(path: &Path, extensions: &[&str]) -> bool {
+pub fn has_extension(path: &Path, extensions: &[&str]) -> bool {
     path.extension()
         .is_some_and(|e| extensions.iter().any(|x| e.eq_ignore_ascii_case(x)))
 }
@@ -308,6 +344,8 @@ pub fn report(handle: AppHandle, mpv: Arc<Mpv>, on_leaving: impl Fn()) {
             serde_json::json!({ "name": name, "value": value }),
         )
     };
+    // The file that is being left, if it was played to its end: the last one waits there until something else happens.
+    let mut leaving = (None, false);
     mpv.events(|event| {
         let now = Instant::now();
         match event {
@@ -332,11 +370,26 @@ pub fn report(handle: AppHandle, mpv: Arc<Mpv>, on_leaving: impl Fn()) {
                 send("opening", serde_json::Value::Null);
             }
             Event::Loaded => send("loaded", serde_json::Value::Null),
-            Event::Ended(error) => {
+            Event::Ended(end) => {
                 on_leaving();
+                let (path, waited) = std::mem::take(&mut leaving);
+                if let Some(path) = path.filter(|_| waited || end == End::Finished)
+                    && let Some(recycling) = handle.try_state::<Recycling>()
+                {
+                    let handle = handle.clone();
+                    recycling.played(path, move |e| drop(handle.emit("problem", e)));
+                }
+                let error = match end {
+                    End::Failed(e) => Some(e),
+                    End::Finished | End::Stopped => None,
+                };
                 send("ended", serde_json::json!({ "error": error }));
             }
-            Event::Leaving => remember(&mpv),
+            Event::Leaving => {
+                remember(&mpv);
+                let waited = mpv.get("eof-reached").as_deref() == Some("yes");
+                leaving = (mpv.get("path"), waited);
+            }
             Event::Seeked | Event::Quiet | Event::Shutdown => {}
         }
         for (name, throttle) in &mut frequent {
@@ -433,7 +486,7 @@ pub fn open(player: State<Player>, items: Vec<String>, add: bool) -> Result<()> 
     Ok(())
 }
 
-fn paths(picked: Option<Vec<tauri_plugin_dialog::FilePath>>) -> Vec<String> {
+pub fn paths(picked: Option<Vec<tauri_plugin_dialog::FilePath>>) -> Vec<String> {
     let files = picked
         .unwrap_or_default()
         .into_iter()

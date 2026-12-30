@@ -2,21 +2,23 @@
 
 import * as act from "./actions.js";
 import { addPages, closeDialog } from "./dialog.js";
+import * as options from "./options.js";
 import * as player from "./player.js";
+import * as skip from "./skip.js";
 import * as speech from "./speech.js";
 import * as translation from "./translation.js";
-import { clock, el, megabytes, nameOf, saved } from "./util.js";
+import { clock, el, megabytes, nameOf, parseTime, saved, toast } from "./util.js";
 
 const KEYS = [
   ["Space, double-click", "Play or pause"], ["F4", "Close playback"], ["Left, Right", "5 seconds back, forward"], ["Ctrl+Left, Right", "30 seconds back, forward"],
   ["Shift+Left, Right", "1 minute back, forward"], ["Ctrl+Alt+Left, Right", "5 minutes back, forward"], ["Backspace", "To the start"],
   ["Ctrl+Backspace, Shift+Backspace", "To the middle, 30 s before the end"], ["Home, End", "Previous, next subtitle"], ["D, F", "Previous, next frame"],
-  ["Page Up, Down", "Previous, next file"], ["H", "Chapters"], ["Up, Down, wheel", "Volume"], ["M", "Mute"], ["X, C, Z", "Slower, faster, normal speed"],
-  ["[ and ]", "Repeat from here (A), up to here (B)"], ["\\", "Stop repeating"], ["Enter, middle click", "Full screen and back"], ["Ctrl+Enter", "Full screen, stretched"], ["1 to 4", "Window 0.5×, 1×, 1.5×, 2×"],
+  ["Page Up, Down", "Previous, next file"], ["H", "Chapters and bookmarks"], ["P", "Add a bookmark"], ["Shift+Page Up, Down", "Previous, next bookmark or chapter"], ["G", "Jump to a time"], ["Ctrl+Shift+Left, Right", "Previous, next keyframe"], ["', Shift+'", "Skip intros: setup, on or off"], ["Up, Down, wheel", "Volume"], ["M", "Mute"], ["X, C, Z", "Slower, faster, normal speed"],
+  ["[ and ]", "Repeat from here (A), up to here (B)"], ["\\", "Stop repeating"], ["B", "All about repeating a part"], ["Ctrl+\\", "Repeat this subtitle"], ["Enter, middle click", "Full screen and back"], ["Ctrl+Enter", "Full screen, stretched"], ["1 to 4", "Window 0.5×, 1×, 1.5×, 2×"],
   ["6, 8", "Maximize, fit the window to the video"], ["Ctrl+T", "Stay on top"], ["S", "Subtitles from speech"], ["Shift+S", "Translate the subtitles"], ["Alt+L, Alt+H", "Next subtitles, show or hide them"],
   ["Alt+O", "Load subtitles"], [", and .", "Subtitles earlier, later"], ["/", "Subtitles on time"], ["Alt+Up, Down", "Subtitles higher, lower"], ["Alt+Page Up, Down", "Subtitles larger, smaller"],
-  ["A", "Next sound track"], ["Shift+, and Shift+.", "Sound earlier, later"], ["Shift+E", "Equalizer"], ["W, E", "Brightness"], ["R, T", "Contrast"], ["Y, U", "Saturation"], ["I, O", "Hue"], ["Q", "Normal colors"],
-  ["Ctrl+F6", "Next aspect ratio"], ["Alt+K", "Turn the picture"], ["Numpad 9, 1, 5", "Zoom in, out, normal"], ["Ctrl+E", "Save the picture"],
+  ["A", "Next sound track"], ["Shift+, and Shift+.", "Sound earlier, later"], ["Shift+E", "Equalizer"], ["Shift+N, C, D, R, V, A, T", "Sound effects: normalizer, crystality, noise, reverb, no voice, more voice, swap sides"], ["W, E", "Brightness"], ["R, T", "Contrast"], ["Y, U", "Saturation"], ["I, O", "Hue"], ["Q", "Normal colors"],
+  ["Ctrl+F6", "Next aspect ratio"], ["Alt+K", "Turn the picture"], ["Numpad 9, 1, 5", "Zoom in, out, normal"], ["Ctrl+E, Ctrl+C", "Save, copy the picture"], ["K, J", "Pictures of the film, 3D"], ["Ctrl+P, Z, B, R, L, H, N", "Picture effects: flip up, flip sideways, soften, sharpen, levels, deblock, denoise"], ["Ctrl+I", "Deinterlacing"], ["Ctrl+Alt+A", "What happens when the playlist ends"],
   ["F3, F2, Ctrl+U", "Open files, a folder, an address"], ["Ctrl+Y", "Open the last file again"], ["F5, F6, F7", "Preferences, playlist, Control Panel"], ["Ctrl+F1, F1", "Information, about"],
 ];
 
@@ -29,8 +31,52 @@ function preferences() {
     { label: "Make subtitles from speech for files without any", on: auto, stay: true, run: () => { saved.set("speech-auto", !auto); if (!auto) speech.startIfWanted(); } },
     { label: "Spoken language", hint: speech.chosen()?.name ?? "Find out by listening", page: "languages" },
     { label: "Translate subtitles", hint: translation.chosen() ? `Into ${translation.chosen().name}` : "", page: "translation" }, "-",
-    { label: "Keys", page: "about" },
+    { label: "Playback settings", page: "playback" }, { label: "Keys", page: "about" },
   ] };
+}
+
+const optionItem = (name) => ({ label: options.label(name), on: options.isOn(name), stay: true, run: () => options.toggle(name) });
+
+const playbackPage = () => ({ title: "Playback settings", items: [
+  ...options.PLAYBACK.map((name) => (name ? optionItem(name) : "-")), "-", ...["keyframes", "keep-pitch", "preload"].map(optionItem), "-",
+  { label: "Skip intro and ending", hint: skip.setup().on ? "On" : "Off", page: "skip" },
+  { note: "Files are only sent to the Recycle Bin after they were played to their end, and only until Tiny Player is closed." },
+] });
+
+function skipPage() {
+  const { on, intro, ending, chapters } = skip.setup();
+  const field = (label, name, value) => {
+    const input = el("input", { type: "text", value: clock(value), "aria-label": label, placeholder: "0:00" });
+    input.onchange = () => {
+      const time = parseTime(input.value);
+      if (time === null) toast("A time looks like 1:30");
+      // who gives a time wants it to be used
+      else skip.change({ [name]: time, ...(time ? { on: true } : {}) });
+      input.value = clock(skip.setup()[name]);
+    };
+    // the time is taken over when the field is left
+    input.onkeydown = (event) => { if (event.key === "Enter") input.blur(); };
+    return el("label", { className: "field" }, el("span", { textContent: label }), input);
+  };
+  return { title: "Skip intro and ending", items: [
+    { note: "Each part is left out once per file; go back and it is played." },
+    { label: "Skip", on, stay: true, run: skip.toggleSkip }, field("Length of the intro", "intro", intro), field("Length of the ending", "ending", ending),
+    { label: "Chapters called Intro, Opening, Ending, Credits or Preview too", on: chapters, stay: true, run: () => skip.change({ chapters: !chapters }) },
+  ] };
+}
+
+function jump() {
+  const total = player.number("duration") ?? 0;
+  const input = el("input", { type: "text", placeholder: clock(player.number("time-pos") ?? 0), "aria-label": "Time" });
+  const field = el("form", { className: "field" }, input, el("button", { className: "flat", textContent: "Jump" }));
+  field.onsubmit = (event) => {
+    event.preventDefault();
+    const time = parseTime(input.value, total);
+    if (time === null) return toast("A time looks like 1:02:03, 90 or 50%");
+    closeDialog();
+    player.command("seek", total ? Math.min(time, total) : time, "absolute+exact");
+  };
+  return { title: "Jump to time", items: [{ note: `Hours, minutes and seconds like 1:02:03, seconds like 90, or a part like 50%.${total ? ` The length is ${clock(total)}.` : ""}` }, field] };
 }
 
 function speechPage() {
@@ -92,7 +138,7 @@ function targets() {
   return picker("Translate into", all, (l) => translation.chosen()?.code === l.code, translation.choose);
 }
 
-function address() {
+function address(add = false) {
   const input = el("input", { type: "url", placeholder: "https://", "aria-label": "Address of a video or stream" });
   const field = el("form", { className: "field" }, input, el("button", { className: "flat", textContent: "Open" }));
   field.onsubmit = (event) => {
@@ -100,10 +146,10 @@ function address() {
     const url = input.value.trim();
     if (!url) return;
     closeDialog();
-    player.open([url]);
+    player.open([url], add);
   };
   field.noValidate = true;
-  return { title: "Open URL", items: [{ note: "The address of a video file or stream itself, not of a page that shows one." }, field] };
+  return { title: add ? "Add URL" : "Open URL", items: [{ note: "The address of a video file or stream itself, not of a page that shows one." }, field] };
 }
 
 /** "MP4" for a file that is what its name says, else what it really is. */
@@ -139,5 +185,5 @@ const about = () => ({ title: "About Tiny Player", items: [
 ] });
 
 export function addAllPages() {
-  addPages({ preferences, speech: speechPage, languages, translation: translationPage, targets, address, information, about });
+  addPages({ preferences, speech: speechPage, languages, translation: translationPage, targets, address: () => address(), "add-address": () => address(true), playback: playbackPage, skip: skipPage, jump, information, about });
 }

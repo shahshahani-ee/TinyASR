@@ -2,7 +2,8 @@
 
 import * as act from "./actions.js";
 import * as equalizer from "./equalizer.js";
-import { fonts, popUp, presets } from "./menus.js";
+import { popUp } from "./menu-parts.js";
+import { fonts, presets } from "./menus.js";
 import * as player from "./player.js";
 import { subtitlePosition } from "./subtitle-position.js";
 import { $, clamp, clock, el } from "./util.js";
@@ -38,7 +39,7 @@ const PAGES = {
     return [row("", button("Equalizer", () => { act.toggleEqualizer(); draw(); }, { className: "flat equalizer", "aria-pressed": on }), button(equalizer.presetName(), () => popUp(presets()).then(() => setTimeout(draw, 100)), { className: "flat choice" })), bands];
   },
   Video: () => [...COLORS.map(([label, name]) => row(label, slider(label, player.number(name) ?? 0, [-100, 100, 1], (v) => player.set(name, v)), button("Default", () => player.set(name, 0)))),
-    row("", button("Capture", act.screenshot))],
+    row("", button("Capture", () => act.screenshot()))],
   Subtitle: () => [row("Font", button(player.text("sub-font") ?? "", () => popUp(fonts()), { className: "flat choice" })),
     row("Size", button("Smaller", () => act.subtitleSize(-0.1)), el("output", { textContent: `${Math.round((player.number("sub-scale") ?? 1) * 100)}%` }), button("Larger", () => act.subtitleSize(0.1))),
     row("Position", button("Up", () => subtitlePosition.move(-2)), button("Down", () => subtitlePosition.move(2)), button("Default", () => subtitlePosition.move(100))),

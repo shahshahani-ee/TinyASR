@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use speech::error::lock;
 
-use crate::mpv::{Event, Mpv, Result};
+use crate::mpv::{End, Event, Mpv, Result};
 
 /// A picture that takes longer is of no use any more.
 const PATIENCE: Duration = Duration::from_secs(4);
@@ -90,7 +90,7 @@ impl Source {
                 mpv.events(|event| {
                     match event {
                         Event::Seeked => drop(send.send(Ok(()))),
-                        Event::Ended(Some(e)) => drop(send.send(Err(e))),
+                        Event::Ended(End::Failed(e)) => drop(send.send(Err(e))),
                         _ => {}
                     }
                     None

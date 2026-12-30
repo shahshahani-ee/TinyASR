@@ -1,5 +1,7 @@
 // The line that shows where the playback is and takes it elsewhere.
 
+import { bookmarks } from "./bookmarks.js";
+import { isOn } from "./options.js";
 import * as player from "./player.js";
 import { forgetPreviews, showPreview } from "./previews.js";
 import { $, clamp, clock, el } from "./util.js";
@@ -33,11 +35,12 @@ function drawBuffered() {
 function drawParts() {
   const total = duration();
   const chapters = player.json("chapter-list", []);
-  $("chapters").replaceChildren(...(total ? chapters.filter((c) => c.time > 0) : []).map((c) => {
-    const mark = el("b");
-    mark.style.left = `${(c.time / total) * 100}%`;
-    return mark;
-  }));
+  const mark = (time, className) => {
+    const node = el("b", { className });
+    node.style.left = `${(time / total) * 100}%`;
+    return node;
+  };
+  $("chapters").replaceChildren(...(total ? [...chapters.filter((c) => c.time > 0).map((c) => mark(c.time, "")), ...bookmarks().map((t) => mark(t, "bookmark"))] : []));
   const [a, b] = [player.number("ab-loop-a"), player.number("ab-loop-b")];
   const [from, to] = total && a !== null ? [a / total, (b ?? a) / total] : [0, 0];
   $("loop-part").style.translate = `${from * 100}% 0`;
@@ -47,10 +50,13 @@ function drawParts() {
 function showHover(part) {
   const time = part * duration();
   const chapter = player.json("chapter-list", []).findLast((c) => c.time <= time);
+  $("hover").hidden = !isOn("seek-time") && !isOn("seek-pictures");
+  $("hover-text").hidden = !isOn("seek-time");
   $("hover-text").textContent = chapter?.title ? `${clock(time)}   ${chapter.title}` : clock(time);
   hovered = part;
   placeHover();
-  showPreview(time, placeHover);
+  if (isOn("seek-pictures")) showPreview(time, placeHover);
+  else $("preview").hidden = true;
 }
 
 function placeHover() {
@@ -93,7 +99,8 @@ export function startSeekbar() {
   player.watch("path", forgetPreviews);
   player.watch(["time-pos", "duration"], () => { if (!dragging) draw(player.number("time-pos") ?? 0); });
   player.watch(["demuxer-cache-time", "duration"], drawBuffered);
-  player.watch(["chapter-list", "duration", "ab-loop-a", "ab-loop-b"], drawParts);
+  document.addEventListener("bookmarks", drawParts);
+  player.watch(["path", "chapter-list", "duration", "ab-loop-a", "ab-loop-b"], drawParts);
 }
 
 export const isSeeking = () => dragging;
