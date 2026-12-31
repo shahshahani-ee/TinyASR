@@ -1,10 +1,15 @@
 Voice notes that write themselves down, on the phone itself, and a voice keyboard for all other apps. For Android 8 and later, on 64-bit phones.
 
+## New in 0.13.0
+
+- **Five color palettes:** Orchid, Dawn, Lagoon, Sunset and Graphite, each light and dark. They color the app, the voice keyboard and the small caption window. Tap the gear at the top right to choose.
+- **Settings:** “Voice keyboard” and “New versions” are behind the gear now, no longer above the list of languages.
+
 ## New in 0.12.0
 
-- **Tiny Notes tells you about new versions:** a notification appears when one is published here. Tap it, then “Update”, and Android asks before installing it. Your notes stay. The switch for this is “New versions”, above the list of languages.
+- **Tiny Notes tells you about new versions:** a notification appears when one is published here. Tap it, then “Update”, and Android asks before installing it. Your notes stay. The switch for this is “New versions” in the settings.
 
-This version still has to be installed by hand, as below; later ones announce themselves.
+If you have 0.11.0 or older, install this version by hand once, as below; later ones announce themselves.
 
 ## New in 0.11.0
 
