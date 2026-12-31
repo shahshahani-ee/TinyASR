@@ -2,4 +2,16 @@
     <style name="Theme.TinyNotes" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/ground</item>
     </style>
+    <style name="Theme.TinyNotes.Dawn">
+        <item name="android:windowBackground">@color/ground_dawn</item>
+    </style>
+    <style name="Theme.TinyNotes.Lagoon">
+        <item name="android:windowBackground">@color/ground_lagoon</item>
+    </style>
+    <style name="Theme.TinyNotes.Sunset">
+        <item name="android:windowBackground">@color/ground_sunset</item>
+    </style>
+    <style name="Theme.TinyNotes.Graphite">
+        <item name="android:windowBackground">@color/ground_graphite</item>
+    </style>
 </resources>

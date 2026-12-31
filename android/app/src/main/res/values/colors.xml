@@ -1,9 +1,16 @@
 <resources>
     <!-- the icon -->
     <color name="frame">#1B1F4B</color>
-    <!-- notifications -->
+    <!-- ui/Palette.kt again, for what Android draws: notifications, and the ground before the app is there -->
     <color name="accent">#8B1F7C</color>
-    <!-- the background of ui/Theme.kt, where Android draws it -->
     <color name="ground">#F3EAFA</color>
+    <color name="accent_dawn">#8F2B12</color>
+    <color name="ground_dawn">#DFE9F7</color>
+    <color name="accent_lagoon">#005654</color>
+    <color name="ground_lagoon">#DCF3F0</color>
+    <color name="accent_sunset">#8C1542</color>
+    <color name="ground_sunset">#FFF0E0</color>
+    <color name="accent_graphite">#3F5200</color>
+    <color name="ground_graphite">#E9EAEC</color>
     <bool name="day">true</bool>
 </resources>

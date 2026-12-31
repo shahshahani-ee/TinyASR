@@ -57,6 +57,7 @@ private const val NOTES = "notes"
 private const val RECORDING = "recording"
 private const val NOTE = "note"
 private const val LANGUAGES = "languages"
+private const val SETTINGS = "settings"
 private const val WRITE_AGAIN = "write-again"
 private const val ASK = "ask"
 private const val ASK_SETUP = "ask-setup"
@@ -176,6 +177,7 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>, askedCaptio
                     onAsk = { navigation.open(if (container.askSettings.setup.value == null) ASK_SETUP else "$ASK?$QUESTION=${Uri.encode(it)}") },
                     onCaptions = caption,
                     onUpdate = { container.updates.open() },
+                    onSettings = { navigation.open(SETTINGS) },
                 )
             }
             composable(CAPTIONS) {
@@ -275,6 +277,12 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>, askedCaptio
                         container.languages.download(it)
                         navigation.popBackStack()
                     },
+                    onBack = { navigation.popBackStack() },
+                )
+            }
+            composable(SETTINGS) {
+                SettingsScreen(
+                    appearance = container.appearance,
                     updates = container.updates,
                     onKeyboard = { context.startActivity(Intent(context, KeyboardSetupActivity::class.java)) },
                     onBack = { navigation.popBackStack() },

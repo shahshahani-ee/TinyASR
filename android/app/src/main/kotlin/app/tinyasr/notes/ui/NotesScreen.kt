@@ -25,11 +25,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
@@ -61,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -103,6 +106,7 @@ fun NotesScreen(
     onAsk: (question: String) -> Unit,
     onCaptions: () -> Unit,
     onUpdate: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val query by model.query.collectAsStateWithLifecycle()
     val notes by model.notes.collectAsStateWithLifecycle()
@@ -126,14 +130,23 @@ fun NotesScreen(
     Box(Modifier.fillMaxSize().imePadding()) {
         Column(Modifier.fillMaxSize()) {
             Row(
-                Modifier.fillMaxWidth().statusBarsPadding().padding(start = Gutter, end = 12.dp, top = 20.dp, bottom = 12.dp),
+                Modifier.fillMaxWidth().statusBarsPadding().padding(start = Gutter, end = 4.dp, top = 20.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(R.string.notes), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.displaySmall)
+                // smaller where the buttons leave little space
+                val style = MaterialTheme.typography.displaySmall
+                Text(
+                    stringResource(R.string.notes),
+                    Modifier.weight(1f).semantics { heading() },
+                    autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = style.fontSize),
+                    maxLines = 1,
+                    style = style,
+                )
                 if (some) {
                     IconButton({ onAsk("") }) { Icon(painterResource(R.drawable.ic_ask), stringResource(R.string.ask_title), tint = MaterialTheme.colorScheme.primary) }
                 }
                 languages.selected?.let { LanguageButton(it, onLanguages) }
+                IconButton(onSettings) { Icon(Icons.Default.Settings, stringResource(R.string.settings), tint = MaterialTheme.colorScheme.primary) }
             }
             if (searching) {
                 val focus = remember { FocusRequester() }

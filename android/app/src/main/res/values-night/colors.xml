@@ -1,5 +1,13 @@
 <resources>
     <color name="accent">#FF9BDC</color>
     <color name="ground">#160B22</color>
+    <color name="accent_dawn">#FF9D86</color>
+    <color name="ground_dawn">#0C1228</color>
+    <color name="accent_lagoon">#7FE9DC</color>
+    <color name="ground_lagoon">#04191C</color>
+    <color name="accent_sunset">#FFBD70</color>
+    <color name="ground_sunset">#1E0C12</color>
+    <color name="accent_graphite">#C6F135</color>
+    <color name="ground_graphite">#0B0C0E</color>
     <bool name="day">false</bool>
 </resources>

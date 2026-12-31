@@ -28,6 +28,7 @@ import app.tinyasr.notes.todo.Reminders
 import app.tinyasr.notes.translate.Translation
 import app.tinyasr.notes.translate.TranslationCatalog
 import app.tinyasr.notes.translate.TranslationTarget
+import app.tinyasr.notes.ui.Appearance
 import app.tinyasr.notes.update.ReleaseSource
 import app.tinyasr.notes.update.UpdateNews
 import app.tinyasr.notes.update.Updates
@@ -50,6 +51,7 @@ class Container(app: Application) {
     val scope = MainScope()
     private val catalog = Catalog.parse(app.assets.open("catalog.json").use { it.reader().readText() })
     private val preferences = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    val appearance = Appearance(preferences)
     val languages =
         Languages(
             catalog = catalog,

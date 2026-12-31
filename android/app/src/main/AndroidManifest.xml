@@ -78,7 +78,7 @@
             android:name=".update.UpdateJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
-        <!-- Opened from the languages, from the keyboard itself, and from Android's keyboard settings, which need it exported. -->
+        <!-- Opened from the settings, from the keyboard itself, and from Android's keyboard settings, which need it exported. -->
         <activity
             android:name=".keyboard.KeyboardSetupActivity"
             android:exported="true"

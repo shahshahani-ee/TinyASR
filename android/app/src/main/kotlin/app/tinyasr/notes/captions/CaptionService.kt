@@ -33,6 +33,7 @@ import app.tinyasr.notes.TAG
 import app.tinyasr.notes.audio.PhoneSound
 import app.tinyasr.notes.audio.Tap
 import app.tinyasr.notes.container
+import app.tinyasr.notes.ui.accent
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -162,7 +163,7 @@ class CaptionService : LifecycleService() {
         val stop = PendingIntent.getService(this, 0, Intent(this, CaptionService::class.java).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_captions)
-            .setColor(getColor(R.color.accent))
+            .setColor(accent)
             .setContentTitle(getString(R.string.captions))
             .setContentText(getString(R.string.captions_private))
             .setContentIntent(PendingIntent.getActivity(this, 1, captions(), PendingIntent.FLAG_IMMUTABLE))

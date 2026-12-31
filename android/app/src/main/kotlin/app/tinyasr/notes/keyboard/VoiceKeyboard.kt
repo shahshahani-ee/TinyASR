@@ -103,13 +103,18 @@ class VoiceKeyboard :
             it.setViewTreeLifecycleOwner(this)
             it.setViewTreeSavedStateRegistryOwner(this)
         }
-        // from Android 15 on the keyboard reaches behind the bar by itself
-        @Suppress("DEPRECATION")
-        window.navigationBarColor = getColor(R.color.ground)
-        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = resources.getBoolean(R.bool.day)
         return ComposeView(this).apply {
             setContent { NotesTheme { KeyboardPanel(container, target, allowed, keys) } }
         }
+    }
+
+    /** In the colors of the app, which may have changed since the keyboard was made. */
+    private fun colorBar() {
+        val window = window.window!!
+        // from Android 15 on the keyboard reaches behind the bar by itself
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = getColor(container.appearance.palette.value.ground)
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = resources.getBoolean(R.bool.day)
     }
 
     private val keys =
@@ -169,6 +174,7 @@ class VoiceKeyboard :
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        colorBar()
         target = target(info)
         allowed = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         // some apps go from field to field without ending the input, and also restart it in the same one

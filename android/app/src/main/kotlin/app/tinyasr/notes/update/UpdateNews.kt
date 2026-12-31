@@ -20,6 +20,7 @@ import app.tinyasr.notes.MainActivity
 import app.tinyasr.notes.R
 import app.tinyasr.notes.TAG
 import app.tinyasr.notes.container
+import app.tinyasr.notes.ui.accent
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -53,7 +54,7 @@ class UpdateNews(private val context: Context) {
             ID,
             NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_update)
-                .setColor(context.getColor(R.color.accent))
+                .setColor(context.accent)
                 .setContentTitle(context.getString(R.string.update_there, release.version))
                 .setContentText(context.getString(R.string.update_tap))
                 .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)

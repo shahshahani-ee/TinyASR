@@ -23,13 +23,12 @@ turned off) and, if you turn it on, to ask an AI about your notes.
 - **Translate** a note, or live captions while people speak, between 82 languages with
   [tinytranslate](https://github.com/dkaraush/tinytranslate). Works offline after a download of about 46 MB for the first
   pair of languages, and 10 MB or so for each further one and direction.
-- **Voice keyboard**: speak instead of typing in any app. “Voice keyboard” above the languages leads through
-  switching it on.
+- **Voice keyboard**: speak instead of typing in any app. “Voice keyboard” in the settings leads through switching it on.
   It listens as soon as you switch to it, and your other keyboard comes back when you are done.
   It can also type what you say in another language, translated on the phone.
-
+- **Colors**: five palettes for the glass, light and dark, in the settings.
 - **New versions** announce themselves with a notification; a tap downloads one, and Android asks before installing it. The
-  switch for it is above the languages. A copy you built yourself can't be updated this way, as it has another key.
+  switch for it is in the settings. A copy you built yourself can't be updated this way, as it has another key.
 
 A note can be up to 3 hours long. Notes are not part of cloud backups; from Android 12 on they move along to a new
 phone.

@@ -15,6 +15,7 @@ import androidx.core.content.getSystemService
 import app.tinyasr.notes.MainActivity
 import app.tinyasr.notes.R
 import app.tinyasr.notes.container
+import app.tinyasr.notes.ui.accent
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -75,7 +76,7 @@ class Reminders(private val context: Context, private val todos: TodoDao) {
         val notification: Notification =
             NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_reminder)
-                .setColor(context.getColor(R.color.accent))
+                .setColor(context.accent)
                 .setContentTitle(todo.text)
                 .setStyle(NotificationCompat.BigTextStyle().setBigContentTitle(todo.text))
                 .setWhen(todo.remindAt!!)

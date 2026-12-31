@@ -1,6 +1,5 @@
 package app.tinyasr.notes
 
-import android.content.SharedPreferences
 import app.tinyasr.notes.audio.Mic
 import app.tinyasr.notes.audio.MixedSound
 import app.tinyasr.notes.audio.Tap
@@ -16,7 +15,6 @@ import app.tinyasr.notes.language.Catalog
 import app.tinyasr.notes.language.Languages
 import app.tinyasr.notes.language.ModelStore
 import java.io.File
-import java.lang.reflect.Proxy
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineScope
@@ -68,19 +66,6 @@ class LiveCaptionsTest {
         override fun end() {
             ended = true
         }
-    }
-
-    private fun preferences(): SharedPreferences {
-        val values = mutableMapOf<String, Any?>()
-        lateinit var editor: SharedPreferences.Editor
-        editor =
-            Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SharedPreferences.Editor::class.java)) { _, method, args ->
-                if (method.name.startsWith("put")) values[args[0] as String] = args[1]
-                if (method.returnType == SharedPreferences.Editor::class.java) editor else null
-            } as SharedPreferences.Editor
-        return Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SharedPreferences::class.java)) { _, method, args ->
-            if (method.name == "edit") editor else values[args[0] as String] ?: args[1]
-        } as SharedPreferences
     }
 
     /** English is on the phone; "Hello to all of you." is heard at once. */

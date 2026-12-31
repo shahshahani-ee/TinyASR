@@ -47,25 +47,7 @@ internal data class Glass(
     val solid: Color,
 )
 
-internal val GlassLight =
-    Glass(
-        glow = listOf(Color(0xFFC79BFF), Color(0xFFFF9FD0), Color(0xFF9FC6FF)).map { it.copy(alpha = 0.7f) },
-        pane = Color.White.copy(alpha = 0.5f),
-        page = Color.White.copy(alpha = 0.82f),
-        edge = Color.White.copy(alpha = 0.85f),
-        solid = Color(0xF5F8EFFC),
-    )
-
-internal val GlassDark =
-    Glass(
-        glow = listOf(Color(0xFF6B3BB8), Color(0xFFA62F78), Color(0xFF2F4FA6)).map { it.copy(alpha = 0.55f) },
-        pane = Color.White.copy(alpha = 0.08f),
-        page = Color(0xFF160B22).copy(alpha = 0.72f),
-        edge = Color.White.copy(alpha = 0.24f),
-        solid = Color(0xF52E1D40),
-    )
-
-internal val LocalGlass = staticCompositionLocalOf { GlassLight }
+internal val LocalGlass = staticCompositionLocalOf { Palette.ORCHID.day.glass }
 
 /** What panes that blur have behind them. */
 internal val LocalBehind = staticCompositionLocalOf<HazeState?> { null }
@@ -87,7 +69,7 @@ fun Glow(modifier: Modifier = Modifier, fadeBelow: Boolean = false, content: @Co
     }
 }
 
-private fun Modifier.glow(ground: Color, lights: List<Color>, fadeBelow: Boolean) =
+internal fun Modifier.glow(ground: Color, lights: List<Color>, fadeBelow: Boolean) =
     drawWithCache {
         val places = listOf(Offset(0.95f, 0.18f), Offset(0.02f, 0.5f), Offset(0.85f, 0.88f))
         val radius = maxOf(size.minDimension * 0.75f, size.maxDimension * 0.36f)

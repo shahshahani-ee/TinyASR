@@ -18,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import app.tinyasr.notes.MainActivity
 import app.tinyasr.notes.R
 import app.tinyasr.notes.container
+import app.tinyasr.notes.ui.accent
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
@@ -92,7 +93,7 @@ class RecordingService : LifecycleService() {
         val builder =
             NotificationCompat.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_mic)
-                .setColor(getColor(R.color.accent))
+                .setColor(accent)
                 .setContentTitle(getString(title))
                 .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE))
                 .setCategory(NotificationCompat.CATEGORY_SERVICE)
