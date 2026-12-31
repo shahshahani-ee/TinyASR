@@ -1,6 +1,12 @@
 Voice notes that write themselves down, on the phone itself, and a voice keyboard for all other apps. For Android 8 and later, on 64-bit phones.
 
-## New since 0.3.3
+## New in 0.12.0
+
+- **Tiny Notes tells you about new versions:** a notification appears when one is published here. Tap it, then “Update”, and Android asks before installing it. Your notes stay. The switch for this is “New versions”, above the list of languages.
+
+This version still has to be installed by hand, as below; later ones announce themselves.
+
+## New in 0.11.0
 
 - **Read voice messages:** share one from WhatsApp, Telegram or another app to Tiny Notes, and read it instead of playing it. Sound files and videos work too.
 - **Live captions:** what people around you say, in large letters. From Android 10 on, also what the phone itself plays, even with the volume at zero, in a small window over other apps if you like. Calls, and apps that forbid it, can't be captioned.
@@ -19,6 +25,8 @@ Voice notes that write themselves down, on the phone itself, and a voice keyboar
 ## Internet and privacy
 
 Languages (30–40 MB each) are downloaded when you first choose them; translation needs about 46 MB for the first pair of languages, and 10 MB or so for each further one and direction. After that, everything but “Ask your notes” works without internet.
+
+Once a day, Tiny Notes asks GitHub whether there is a new version. Nothing from your notes is sent, and you can turn it off.
 
 Your recordings never leave the phone, unless you share them. If you turn on “Ask your notes”, each question goes to the AI provider you chose, with the text of the notes that fit it and the newest ones.
 
