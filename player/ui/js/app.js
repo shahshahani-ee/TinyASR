@@ -278,6 +278,8 @@ async function start() {
   startFinished();
   // a button that was clicked must not take the space bar
   addEventListener("click", (event) => { if (event.detail && event.target.closest("#bar button, #top button, #control button")) document.activeElement?.blur(); });
+  // until now the window is hidden, as one would see through it (src/lib.rs)
+  invoke("drawn").catch(complain);
   await startMenus();
   await startFiles();
   await startWaiting();

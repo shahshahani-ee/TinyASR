@@ -16,6 +16,7 @@
         "minWidth": 520,
         "minHeight": 340,
         "transparent": true,
+        "visible": false,
         "decorations": false,
         "theme": "Dark",
         "dragDropEnabled": true

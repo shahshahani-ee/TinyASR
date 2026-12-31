@@ -19,7 +19,9 @@ mod translation_commands;
 mod video_window;
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
 
 use speech::library::Library;
 use speech::store::Store;
@@ -37,6 +39,8 @@ use crate::video_window::VideoWindow;
 const DATA_DIR_VAR: &str = "TINYASR_DATA_DIR";
 /// Both apps use the languages either has downloaded.
 const TINYASR: &str = "app.tinyasr.desktop";
+/// Should the page fail to load, an empty window is still better than none.
+const LONGEST_KEPT_BACK: Duration = Duration::from_secs(8);
 
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let window = app
@@ -77,6 +81,12 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     });
     let files = player::arguments(std::env::args(), &std::env::current_dir()?);
     app.manage(surface);
+    app.manage(KeptBack(AtomicBool::new(true)));
+    let handle = app.handle().clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(LONGEST_KEPT_BACK);
+        show(&handle);
+    });
     app.manage(player);
     app.manage(Previews::default());
     app.manage(files::Recycling::default());
@@ -101,6 +111,25 @@ fn open_later(app: &AppHandle, files: Vec<String>) {
     });
 }
 
+/// Whether the window is still kept back. It is transparent, so before anything is drawn one would see through it.
+struct KeptBack(AtomicBool);
+
+fn show(app: &AppHandle) {
+    let kept_back = app.state::<KeptBack>();
+    if kept_back.0.swap(false, Ordering::AcqRel)
+        && let Some(window) = app.get_webview_window("main")
+    {
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+/// The page has drawn its controls.
+#[tauri::command(async)]
+fn drawn(app: AppHandle) {
+    show(&app);
+}
+
 /// The files the player was started with, until the page has put back its settings and asks for them.
 struct First(Mutex<Vec<String>>);
 
@@ -113,6 +142,7 @@ fn open_first(app: AppHandle, first: State<First>) {
 fn close(window: &Window) {
     // SAFETY: only ends a menu of this thread, which is the window's. An open one would keep the app from ending.
     let _ = unsafe { EndMenu() };
+    window.state::<KeptBack>().0.store(false, Ordering::Release);
     // Gone at once for the viewer, whatever is still to be done.
     let _ = window.hide();
     let app = window.app_handle().clone();
@@ -151,6 +181,7 @@ pub fn run() {
             _ => {}
         })
         .invoke_handler(tauri::generate_handler![
+            drawn,
             open_first,
             player::properties,
             player::preview,
