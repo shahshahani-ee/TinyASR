@@ -28,6 +28,9 @@ import app.tinyasr.notes.todo.Reminders
 import app.tinyasr.notes.translate.Translation
 import app.tinyasr.notes.translate.TranslationCatalog
 import app.tinyasr.notes.translate.TranslationTarget
+import app.tinyasr.notes.update.ReleaseSource
+import app.tinyasr.notes.update.UpdateNews
+import app.tinyasr.notes.update.Updates
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -85,6 +88,9 @@ class Container(app: Application) {
     val askSettings = AskSettings(app.getSharedPreferences("ask", Context.MODE_PRIVATE))
     val asker = Asker(notes, askSettings)
 
+    val updateNews = UpdateNews(app)
+    val updates = Updates(ReleaseSource(), updateNews.installed, File(app.cacheDir, "update"), preferences, scope, updateNews::announce)
+
     /** Does [work] with notes; a full phone is a message and not the end of the app. */
     suspend fun storing(work: suspend () -> Unit) =
         try {
@@ -101,6 +107,7 @@ class Container(app: Application) {
             storing { rescueUnfinished(notes, transcriber, catalog, startedAt) }
         }
         scope.launch { storing { reminders.follow() } }
+        updateNews.follow(updates, scope)
     }
 }
 

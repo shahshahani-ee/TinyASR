@@ -90,6 +90,7 @@ class NotesModel(container: Container) : ViewModel() {
     val recording = container.recorder.state
     val languages = container.languages
     val asking = container.askSettings.setup
+    val update = container.updates.state
 }
 
 @Composable
@@ -101,6 +102,7 @@ fun NotesScreen(
     onLanguages: () -> Unit,
     onAsk: (question: String) -> Unit,
     onCaptions: () -> Unit,
+    onUpdate: () -> Unit,
 ) {
     val query by model.query.collectAsStateWithLifecycle()
     val notes by model.notes.collectAsStateWithLifecycle()
@@ -108,6 +110,7 @@ fun NotesScreen(
     val languages by model.languages.state.collectAsStateWithLifecycle()
     val recording by model.recording.collectAsStateWithLifecycle()
     val asking by model.asking.collectAsStateWithLifecycle()
+    val update by model.update.collectAsStateWithLifecycle()
     // no way to write anything down yet: the button leads to getting a language
     val onNew = if (languages.ready) onRecord else onLanguages
     val some = !notes.isNullOrEmpty()
@@ -148,6 +151,7 @@ fun NotesScreen(
             }
             val first =
                 @Composable {
+                    update?.takeIf { query.isEmpty() }?.let { UpdateRow(it, onUpdate, Modifier.padding(horizontal = PaneMargin, vertical = 4.dp)) }
                     if (!languages.ready) {
                         Box(Modifier.padding(horizontal = PaneMargin, vertical = 12.dp).glass(PageShape).padding(horizontal = Gutter, vertical = 16.dp)) {
                             FirstLanguage(languages, onDownload = { model.languages.download(it) }, onLanguages)

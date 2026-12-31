@@ -1,7 +1,8 @@
 # Tiny Notes
 
 Voice notes for Android 8 and later that write themselves down, with [tinyasr](https://github.com/dkaraush/tinyasr) on
-the phone itself. The network is used only to download languages and, if you turn it on, to ask an AI about your notes.
+the phone itself. The network is used only to download languages, to look for new versions (once a day on GitHub, can be
+turned off) and, if you turn it on, to ask an AI about your notes.
 
 - **Speak** and read along; pause, go on, or leave the app: recording continues, with its controls in a notification.
 - **Listen again**: the word being spoken is marked, and a tap on a word goes there.
@@ -26,6 +27,9 @@ the phone itself. The network is used only to download languages and, if you tur
   switching it on.
   It listens as soon as you switch to it, and your other keyboard comes back when you are done.
   It can also type what you say in another language, translated on the phone.
+
+- **New versions** announce themselves with a notification; a tap downloads one, and Android asks before installing it. The
+  switch for it is above the languages. A copy you built yourself can't be updated this way, as it has another key.
 
 A note can be up to 3 hours long. Notes are not part of cloud backups; from Android 12 on they move along to a new
 phone.
@@ -59,6 +63,7 @@ own, so they don't install over one that was built here, nor the other way round
 | `app/.../keyboard` | the voice keyboard: dictation into the text field of another app, and its setup |
 | `app/.../captions` | live captions: lines of what was said last, their size and language |
 | `app/.../translate` | languages to translate between (`assets/translation.json`, made by `../tools/make_translation_catalog.py`), their downloads |
+| `app/.../update` | looks for new versions among the releases on GitHub, tells about them, downloads them |
 | `app/.../ui` | the screens (Compose) |
 
 While recording, the sound goes to a file that is readable up to its last moment. If recognition fails or falls behind,

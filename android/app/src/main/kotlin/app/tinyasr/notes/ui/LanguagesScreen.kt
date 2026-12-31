@@ -46,6 +46,7 @@ import app.tinyasr.notes.language.DownloadProblem
 import app.tinyasr.notes.language.Language
 import app.tinyasr.notes.language.Languages
 import app.tinyasr.notes.language.LanguagesState
+import app.tinyasr.notes.update.Updates
 
 val DownloadProblem.explanation
     get() =
@@ -66,6 +67,7 @@ fun LanguagesScreen(
     again: Boolean = false,
     title: Int = if (again) R.string.write_again_title else R.string.languages,
     onKeyboard: (() -> Unit)? = null,
+    updates: Updates? = null,
 ) {
     val state by languages.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
@@ -95,6 +97,9 @@ fun LanguagesScreen(
                     LanguageRow(language, state, language == chosen, { onChoose(language) }, { languages.cancel(language) }, { removing = language })
                 }
                 if (onKeyboard != null && query.isBlank()) item(key = "keyboard") { KeyboardRow(onKeyboard) }
+                if (updates != null && query.isBlank()) {
+                    item(key = "updates") { UpdatesSwitch(updates.wanted.collectAsStateWithLifecycle().value, updates::want) }
+                }
                 group(R.string.on_this_phone, here, row)
                 group(R.string.to_download, others, row)
                 if (found.isEmpty()) item { Text(stringResource(R.string.no_language_found, query), Modifier.padding(Gutter)) }

@@ -28,6 +28,11 @@ class MainActivity : ComponentActivity() {
         setContent { NotesTheme { AppScreens(container, asked, askedCaptions) } }
     }
 
+    override fun onStart() {
+        super.onStart()
+        container.updates.checkNowAndThen()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         ask(intent)
@@ -38,12 +43,14 @@ class MainActivity : ComponentActivity() {
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         if (intent.action == SHARED) container.importer.offer(sharedSounds(this, intent))
         if (intent.hasExtra(CAPTIONS)) askedCaptions.value = true
+        if (intent.hasExtra(UPDATE)) container.updates.open()
         if (intent.hasExtra(NOTE)) asked.value = intent.getLongExtra(NOTE, 0)
     }
 
     companion object {
         const val NOTE = "note"
         const val CAPTIONS = "captions"
+        const val UPDATE = "update"
 
         /** Its clip data are sounds from another app. */
         const val SHARED = "app.tinyasr.notes.SHARED"

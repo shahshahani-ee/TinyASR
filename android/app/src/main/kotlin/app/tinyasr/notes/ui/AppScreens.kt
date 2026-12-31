@@ -1,12 +1,15 @@
 package app.tinyasr.notes.ui
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.util.Log
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,11 +43,13 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.tinyasr.notes.Container
 import app.tinyasr.notes.R
+import app.tinyasr.notes.TAG
 import app.tinyasr.notes.keyboard.KeyboardSetupActivity
 import app.tinyasr.notes.record.Early
 import app.tinyasr.notes.record.Ending
 import app.tinyasr.notes.record.ImportProblem
 import app.tinyasr.notes.record.RecordingService
+import app.tinyasr.notes.update.UpdateNews
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -170,6 +175,7 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>, askedCaptio
                     onLanguages = { navigation.open(LANGUAGES) },
                     onAsk = { navigation.open(if (container.askSettings.setup.value == null) ASK_SETUP else "$ASK?$QUESTION=${Uri.encode(it)}") },
                     onCaptions = caption,
+                    onUpdate = { container.updates.open() },
                 )
             }
             composable(CAPTIONS) {
@@ -269,6 +275,7 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>, askedCaptio
                         container.languages.download(it)
                         navigation.popBackStack()
                     },
+                    updates = container.updates,
                     onKeyboard = { context.startActivity(Intent(context, KeyboardSetupActivity::class.java)) },
                     onBack = { navigation.popBackStack() },
                 )
@@ -303,9 +310,45 @@ fun AppScreens(container: Container, asked: MutableStateFlow<Long?>, askedCaptio
         importing?.takeIf { route != SHARED_LANGUAGE }?.let {
             SharedSounds(it, container.importer.choices, container.importer::start, onMore = { navigation.open(SHARED_LANGUAGE) }, onCancel = container.importer::cancel)
         }
+        Updating(container, busy = recording != null || importing != null)
         SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = 112.dp))
     }
 }
+
+/** The new version, when somebody asks for it. Installing it ends the app, so not while it is [busy]. */
+@Composable
+private fun Updating(container: Container, busy: Boolean) {
+    val context = LocalContext.current
+    val updates = container.updates
+    val update by updates.state.collectAsStateWithLifecycle()
+    val opened by updates.opened.collectAsStateWithLifecycle()
+    val installing by updates.installing.collectAsStateWithLifecycle()
+    LaunchedEffect(installing) {
+        val file = installing ?: return@LaunchedEffect
+        updates.installing.value = null
+        if (updates.opened.value && !busy) context.open(container.updateNews.installer(file))
+    }
+    update?.takeIf { opened }?.let { new ->
+        UpdateDialog(
+            update = new,
+            installed = updates.installed,
+            replaceable = container.updateNews.replaceable,
+            busy = busy,
+            onUpdate = updates::download,
+            onCancel = updates::cancel,
+            onNews = { context.open(Intent(Intent.ACTION_VIEW, Uri.parse(UpdateNews.page(new.release)))) },
+            onClose = { updates.opened.value = false },
+        )
+    }
+}
+
+private fun Context.open(intent: Intent) =
+    try {
+        startActivity(intent)
+    } catch (e: ActivityNotFoundException) {
+        Log.w(TAG, "nothing opens it", e)
+        Toast.makeText(this, R.string.update_no_app, Toast.LENGTH_LONG).show()
+    }
 
 /** Ignores the second of two quick taps. */
 private fun NavHostController.open(route: String) = navigate(route) { launchSingleTop = true }

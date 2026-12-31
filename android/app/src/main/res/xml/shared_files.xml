@@ -1,3 +1,5 @@
 <paths>
     <files-path name="notes" path="notes/" />
+    <!-- new versions of the app, for Android to install -->
+    <cache-path name="update" path="update/" />
 </paths>

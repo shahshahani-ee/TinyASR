@@ -269,4 +269,25 @@
     <string name="captions_newest">Newest words</string>
     <string name="text_smaller">Smaller text</string>
     <string name="text_larger">Larger text</string>
+
+    <!-- new versions -->
+    <string name="updates">New versions</string>
+    <string name="updates_about">Tells you when there\'s one. Looks once a day on GitHub; nothing from your notes is sent.</string>
+    <string name="update_there">Tiny Notes %1$s is here</string>
+    <string name="update_tap">Tap to see it and update</string>
+    <string name="update_text">You have %1$s. The download is %2$d MB, and your notes stay. Android may ask once whether Tiny Notes may install apps.</string>
+    <string name="update_other_key">This copy of Tiny Notes didn\'t come from the release page, so the new version can\'t be installed over it. Update it the way you installed it. Don\'t uninstall it: that would delete your notes.</string>
+    <string name="update_busy">Installing it closes Tiny Notes. Finish your recording first, then update.</string>
+    <string name="update_downloading">Downloading · %1$d%%</string>
+    <string name="update_ready">It\'s downloaded. Tap Update to install it.</string>
+    <string name="update_news">What\'s new</string>
+    <string name="update">Update</string>
+    <string name="not_now">Not now</string>
+    <string name="ok">OK</string>
+    <string name="try_again">Try again</string>
+    <string name="update_network">The download stopped. Check your connection, then try again.</string>
+    <string name="update_damaged">The download was damaged on the way, so it was thrown away. Try again.</string>
+    <string name="update_no_space">There isn\'t enough space on this phone. Free about 50 MB, then try again.</string>
+    <string name="update_storage">The phone couldn\'t store the download. Try again.</string>
+    <string name="update_no_app">No app on this phone can open that.</string>
 </resources>
